@@ -1,0 +1,3007 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ant Colony Simulator</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#0d0b06;font-family:'Courier New',monospace;color:#c8b878;user-select:none}
+#viewport{position:fixed;top:0;left:0;width:100%;height:100%}
+#ui{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:10}
+.panel{position:absolute;background:rgba(11,8,2,.9);border:1px solid rgba(155,115,35,.32);border-radius:5px;padding:8px 10px;pointer-events:all;font-size:10.5px;line-height:1.65}
+.panel h3{color:#e0b850;font-size:11px;letter-spacing:.7px;margin-bottom:5px;border-bottom:1px solid rgba(155,115,35,.22);padding-bottom:3px;text-transform:uppercase}
+.row{display:flex;justify-content:space-between;gap:8px}
+.val{color:#f0d060}.crit{color:#ff6060!important}.good{color:#70c860}.warn{color:#d08030}.dim{color:#907050}
+/* Stats */
+#stats{top:10px;left:10px;width:172px}
+#stats .div{margin:3px 0;border-top:1px solid rgba(90,68,18,.25)}
+/* Vitals */
+#vitals{bottom:72px;right:10px;width:168px}
+.hbc{height:7px;background:rgba(35,25,8,.85);border-radius:3px;overflow:hidden;margin:2px 0}
+.hb{height:100%;border-radius:3px;transition:width .35s}
+.hbq{background:linear-gradient(90deg,#b85818,#dc7828)}
+.hbf{background:linear-gradient(90deg,#387018,#58b828)}
+.hbp{background:linear-gradient(90deg,#185898,#28a8c8)}
+.hbs{background:linear-gradient(90deg,#782018,#b83828)}
+/* Inspector */
+#inspector{top:10px;right:10px;width:192px;display:none}
+.srow{display:flex;justify-content:space-between;border-bottom:1px solid rgba(55,42,12,.28);padding:1px 0;font-size:10px}
+/* Evolution */
+#evopanel{top:50%;right:10px;transform:translateY(-50%);width:212px;max-height:68vh;overflow-y:auto;display:none}
+.ec{margin-bottom:7px}
+.ect{color:#c0a048;font-size:10px;letter-spacing:.7px;margin-bottom:3px;text-transform:uppercase}
+.ei{padding:4px 6px;margin-bottom:2px;background:rgba(38,28,8,.55);border:1px solid rgba(98,75,25,.32);border-radius:3px;cursor:pointer;font-size:10px;transition:background .1s}
+.ei:hover{background:rgba(65,50,14,.85)}
+.ei.owned{background:rgba(25,48,18,.75);border-color:rgba(55,115,38,.55);color:#78be58;cursor:default}
+.ei.unafford{opacity:.48;cursor:not-allowed}
+.eicost{float:right;color:#b89828}
+.eidesc{font-size:9px;color:#887058;margin-top:1px;clear:both}
+/* Event log */
+#evlog{bottom:72px;left:10px;width:268px;max-height:128px;overflow-y:auto}
+.en{border-bottom:1px solid rgba(65,48,12,.25);padding:2px 0;font-size:10px;color:#a09060}
+.en .et{color:#6a4d28;margin-right:4px}
+.en.warn{color:#c07838}
+.en.alert{color:#cc5028}
+.en.good{color:#58a848}
+/* Overlays bar */
+#ovbar{top:10px;left:50%;transform:translateX(-50%);display:flex;gap:4px;align-items:center;padding:4px 9px;pointer-events:all;min-width:0}
+/* Weather */
+#wbar{top:10px;left:195px;display:flex;gap:6px;align-items:center;padding:4px 8px;pointer-events:none;font-size:11px;min-width:0}
+/* Toolbar */
+#toolbar{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:4px;align-items:center;background:rgba(11,8,2,.9);border:1px solid rgba(155,115,35,.32);border-radius:7px;padding:5px 9px;pointer-events:all}
+/* Buttons */
+.btn{background:rgba(65,50,14,.75);border:1px solid rgba(145,110,32,.42);color:#c49830;cursor:pointer;border-radius:3px;padding:3px 8px;font-size:10px;font-family:inherit;transition:background .1s;white-space:nowrap}
+.btn:hover{background:rgba(95,72,18,.9);color:#ffd048}
+.btn.act{background:rgba(108,82,16,.95);border-color:#c49830;color:#ffe048}
+.btnd{border-color:rgba(195,55,35,.52);color:#d04828}
+.btnd:hover{background:rgba(105,22,6,.9)}
+.sep{width:1px;height:21px;background:rgba(155,115,35,.22);margin:0 1px}
+.lbl{font-size:9px;color:#7a5d2d;margin:0 2px}
+/* Minimap */
+#minimap{bottom:72px;right:183px;padding:5px;display:none}
+#mmcanvas{display:block;width:108px;height:108px;border:1px solid rgba(98,75,28,.42);border-radius:2px}
+/* Help */
+#helppanel{top:50%;left:50%;transform:translate(-50%,-50%);width:415px;max-height:80vh;overflow-y:auto;z-index:30;display:none;line-height:1.78}
+#helppanel h4{color:#c0a040;margin:7px 0 3px;font-size:11px}
+#helppanel p,#helppanel li{font-size:10.5px;color:#a09060}
+#helppanel ul{padding-left:14px}
+/* Tooltip */
+#tooltip{position:fixed;background:rgba(11,8,2,.96);border:1px solid rgba(155,115,35,.5);border-radius:4px;padding:4px 7px;font-size:10px;color:#c8b878;pointer-events:none;z-index:50;display:none;max-width:185px}
+/* Loading */
+#loading{position:fixed;top:0;left:0;width:100%;height:100%;background:#0d0b06;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:100;color:#c0a040;font-size:13px}
+#lbar{width:275px;height:5px;background:rgba(55,42,12,.55);border-radius:3px;margin-top:12px;overflow:hidden}
+#lprog{height:100%;width:0%;background:linear-gradient(90deg,#7a5025,#c09838);border-radius:3px;transition:width .12s}
+#lstat{margin-top:8px;font-size:10px;color:#a09050}
+/* Error */
+#errbox{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.93);display:none;align-items:center;justify-content:center;z-index:200}
+#errmsg{background:#180808;border:1px solid #783838;border-radius:8px;padding:22px 30px;max-width:420px;text-align:center}
+#errmsg h2{color:#e05858;margin-bottom:8px}
+#errmsg p{color:#a07878;font-size:11px;line-height:1.7}
+/* Game over */
+#gameover{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center;z-index:150}
+#gobox{background:rgba(15,8,2,.97);border:2px solid rgba(155,60,20,.6);border-radius:10px;padding:30px 40px;text-align:center;max-width:380px}
+#gobox h2{color:#e06030;font-size:18px;margin-bottom:10px;letter-spacing:2px}
+#gobox p{color:#a08060;font-size:11.5px;line-height:1.8;margin-bottom:8px}
+#gobox .btn{font-size:12px;padding:6px 16px;margin-top:10px}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:rgba(18,12,3,.4)}
+::-webkit-scrollbar-thumb{background:rgba(115,88,28,.6);border-radius:2px}
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <div>Initialising Colony...</div>
+  <div id="lbar"><div id="lprog"></div></div>
+  <div id="lstat">Loading Three.js...</div>
+</div>
+
+<div id="errbox"><div id="errmsg">
+  <h2>Simulation Error</h2>
+  <p id="errtxt">An error occurred.</p>
+  <p style="margin-top:10px;font-size:10px">If Three.js failed to load from CDN, check your internet connection.<br>
+  Or download three.min.js locally and update the &lt;script&gt; src.</p>
+</div></div>
+
+<div id="gameover"><div id="gobox">
+  <h2>COLONY COLLAPSED</h2>
+  <p id="go-stats">The queen has died and no ants remain.</p>
+  <button class="btn" onclick="location.reload()">Restart Colony</button>
+</div></div>
+
+<div id="viewport"></div>
+
+<div id="ui">
+  <!-- Stats -->
+  <div class="panel" id="stats">
+    <h3>Colony</h3>
+    <div class="row"><span>Day</span><span class="val" id="s-day">1</span></div>
+    <div class="row"><span>Time</span><span class="val" id="s-time">07:00</span></div>
+    <div class="row"><span>Season</span><span class="val" id="s-season">Spring</span></div>
+    <div class="div"></div>
+    <div class="row"><span>Population</span><span class="val" id="s-pop">0</span></div>
+    <div class="row"><span>Workers</span><span class="val" id="s-wk">0</span></div>
+    <div class="row"><span>Soldiers</span><span class="val" id="s-so">0</span></div>
+    <div class="row"><span>Scouts</span><span class="val" id="s-sc">0</span></div>
+    <div class="row"><span>Nurses</span><span class="val" id="s-nu">0</span></div>
+    <div class="row"><span>Eggs</span><span class="val" id="s-eg">0</span></div>
+    <div class="row"><span>Larvae</span><span class="val" id="s-la">0</span></div>
+    <div class="row"><span>Pupae</span><span class="val" id="s-pu">0</span></div>
+    <div class="div"></div>
+    <div class="row"><span>Food Stores</span><span class="val" id="s-fs">0</span></div>
+    <div class="row"><span>Queen Health</span><span class="val" id="s-qh">100%</span></div>
+    <div class="row"><span>Stress</span><span class="val" id="s-st">0%</span></div>
+    <div class="row"><span>Evo Points</span><span class="val" id="s-ep">0</span></div>
+    <div class="row"><span class="dim">Deaths</span><span class="val dim" id="s-dt">0</span></div>
+    <div class="row"><span class="dim">Kills</span><span class="val dim" id="s-kl">0</span></div>
+  </div>
+
+  <!-- Overlay bar -->
+  <div class="panel" id="ovbar">
+    <span class="lbl">PHERO:</span>
+    <button class="btn" id="ov-food">Food</button>
+    <button class="btn" id="ov-danger">Danger</button>
+    <button class="btn" id="ov-home">Home</button>
+    <button class="btn" id="ov-explore">Explore</button>
+    <div class="sep"></div>
+    <button class="btn" id="ov-underground">Underground</button>
+    <button class="btn" id="ov-minimap">Map</button>
+    <button class="btn" id="ov-help">?</button>
+  </div>
+
+  <!-- Weather bar -->
+  <div class="panel" id="wbar">
+    <span id="w-icon">&#9728;</span>
+    <span id="w-wx">Clear</span>
+    <span style="color:#4a3818">|</span>
+    <span id="w-temp">22°C</span>
+    <span style="color:#4a3818">|</span>
+    <span id="w-hum">60%</span>
+  </div>
+
+  <!-- Event Log -->
+  <div class="panel" id="evlog">
+    <h3>Events</h3>
+    <div id="ev-entries"></div>
+  </div>
+
+  <!-- Vitals -->
+  <div class="panel" id="vitals">
+    <h3>Vitals</h3>
+    <div style="font-size:9px;color:#7a5d28;margin-bottom:1px">Queen Health</div>
+    <div class="hbc"><div class="hb hbq" id="vq" style="width:100%"></div></div>
+    <div style="font-size:9px;color:#7a5d28;margin-bottom:1px">Food Stores</div>
+    <div class="hbc"><div class="hb hbf" id="vf" style="width:50%"></div></div>
+    <div style="font-size:9px;color:#7a5d28;margin-bottom:1px">Population</div>
+    <div class="hbc"><div class="hb hbp" id="vp" style="width:5%"></div></div>
+    <div style="font-size:9px;color:#7a5d28;margin-bottom:1px">Colony Stress</div>
+    <div class="hbc"><div class="hb hbs" id="vs" style="width:0%"></div></div>
+    <div style="margin-top:4px;display:flex;justify-content:space-between;font-size:9px;color:#7a5d28">
+      <span>Evo: <span class="val" id="vep">0</span></span>
+      <span>Gen: <span class="val" id="vgen">1</span></span>
+      <span>Day <span class="val" id="vday">1</span></span>
+    </div>
+  </div>
+
+  <!-- Inspector -->
+  <div class="panel" id="inspector">
+    <h3>Inspector <span id="ins-close" style="float:right;cursor:pointer;color:#a05828">✕</span></h3>
+    <div id="ins-content"></div>
+  </div>
+
+  <!-- Evolution Panel -->
+  <div class="panel" id="evopanel">
+    <h3>Evolution <span id="evo-close" style="float:right;cursor:pointer;color:#a05828">✕</span></h3>
+    <div style="font-size:10px;margin-bottom:6px">Available: <span class="val" id="evo-pts">0</span> ⚗</div>
+    <div id="evo-content"></div>
+  </div>
+
+  <!-- Minimap -->
+  <div class="panel" id="minimap">
+    <canvas id="mmcanvas" width="108" height="108"></canvas>
+  </div>
+
+  <!-- Toolbar -->
+  <div id="toolbar">
+    <span class="lbl">SPEED:</span>
+    <button class="btn" id="tb-pause">⏸</button>
+    <button class="btn" id="tb-1x">1×</button>
+    <button class="btn act" id="tb-2x">2×</button>
+    <button class="btn" id="tb-5x">5×</button>
+    <div class="sep"></div>
+    <span class="lbl">PLACE:</span>
+    <button class="btn" id="tb-food" title="Click terrain to drop food">Food</button>
+    <button class="btn" id="tb-water" title="Click terrain for moisture zone">Water</button>
+    <button class="btn" id="tb-rock" title="Click terrain to place rock">Rock</button>
+    <div class="sep"></div>
+    <span class="lbl">ENEMIES:</span>
+    <button class="btn btnd" id="tb-spider">Spider</button>
+    <button class="btn btnd" id="tb-beetle">Beetle</button>
+    <button class="btn btnd" id="tb-rival">Rival</button>
+    <div class="sep"></div>
+    <span class="lbl">WEATHER:</span>
+    <button class="btn" id="tb-rain">&#127783; Rain</button>
+    <button class="btn" id="tb-heat">&#128293; Heat</button>
+    <button class="btn" id="tb-cold">&#10052; Cold</button>
+    <div class="sep"></div>
+    <button class="btn" id="tb-evo">&#9879; Evolve</button>
+  </div>
+
+  <!-- Tooltip -->
+  <div id="tooltip"></div>
+
+  <!-- Help Panel -->
+  <div class="panel" id="helppanel">
+    <h3>Ant Colony Simulator <span id="help-close" style="float:right;cursor:pointer;color:#a05828">✕</span></h3>
+    <h4>Camera Controls</h4>
+    <ul>
+      <li>Left-click drag — Rotate camera</li>
+      <li>Right-click drag or Middle-drag — Pan camera</li>
+      <li>Scroll wheel — Zoom in / out</li>
+    </ul>
+    <h4>Inspection</h4>
+    <ul>
+      <li>Click an ant, food source, or threat to open the Inspector</li>
+      <li>Inspector shows live stats for the selected entity</li>
+    </ul>
+    <h4>Interventions (Toolbar)</h4>
+    <ul>
+      <li><b>Food</b> — Select then click terrain to drop a sugar cache</li>
+      <li><b>Water</b> — Adds moisture; boosts nearby ant energy</li>
+      <li><b>Rock</b> — Places an obstacle ants avoid</li>
+      <li><b>Spider / Beetle / Rival</b> — Drops that enemy onto the terrain</li>
+      <li><b>Rain / Heat / Cold</b> — Triggers immediate weather events</li>
+    </ul>
+    <h4>Pheromone Overlays</h4>
+    <p>Toggle Food (green), Danger (red), Home (blue), Explore (yellow) to visualise ant pheromone trails. Trails decay over time.</p>
+    <h4>Underground View</h4>
+    <p>Click Underground to see the nest cutaway: queen chamber, brood chambers, food storage, and tunnels. Brood items are shown as coloured spheres (white=eggs, yellow=larvae, ochre=pupae).</p>
+    <h4>Evolution</h4>
+    <p>Earn evolution points by surviving days, growing population, collecting food, and winning battles. Spend them in the Evolve panel for permanent colony upgrades that visibly and mechanically affect behaviour.</p>
+    <h4>How the Colony Works</h4>
+    <ul>
+      <li>Scouts explore and discover food, laying exploration trails</li>
+      <li>Workers follow food pheromone trails and carry food home</li>
+      <li>Nurses feed larvae and tend the queen underground</li>
+      <li>Soldiers patrol, detect danger, and converge on threats</li>
+      <li>Queen lays eggs; brood matures egg→larva→pupa→adult</li>
+      <li>Poor food/temperature/stress reduces colony survival</li>
+      <li>If the queen dies and no Emergency Succession is evolved, the colony will eventually collapse</li>
+    </ul>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.157.0/build/three.min.js"></script>
+<script>
+'use strict';
+
+// ================================================================
+//  ERROR HANDLING
+// ================================================================
+function showError(msg) {
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('errbox').style.display = 'flex';
+  document.getElementById('errtxt').textContent = msg;
+}
+function setProgress(pct, msg) {
+  document.getElementById('lprog').style.width = pct + '%';
+  if (msg) document.getElementById('lstat').textContent = msg;
+}
+
+window.onerror = function(msg, src, line, col, err) {
+  console.error(err || msg);
+  // Don't spam error overlay for minor issues
+};
+
+// ================================================================
+//  CONSTANTS
+// ================================================================
+const C = {
+  WORLD: 120,     // world diameter (−60 to +60)
+  HALF:  60,
+  GRID:  80,      // pheromone grid cells per axis
+  MAX_ANTS:   320,
+  MAX_RENDER: 100,
+  MAX_FOOD:   20,
+  MAX_THREATS: 8,
+  SIM_MS:     50,  // real ms between sim ticks
+  DAY_SECS:   240, // game-seconds per day
+};
+
+const CASTE_DEF = {
+  worker:  { speed:1.8,  sense:9,   maxAge:2800, maxEnergy:100, color:0x5a3520, sz:1.0  },
+  soldier: { speed:1.35, sense:8,   maxAge:2200, maxEnergy:120, color:0x200808, sz:1.52 },
+  scout:   { speed:2.4,  sense:16,  maxAge:2500, maxEnergy:90,  color:0x7a5030, sz:0.85 },
+  nurse:   { speed:1.15, sense:7,   maxAge:3200, maxEnergy:100, color:0x4a2810, sz:0.90 },
+  queen:   { speed:0.5,  sense:12,  maxAge:25000,maxEnergy:200, color:0xb87828, sz:2.6  },
+};
+
+const FOOD_DEF = {
+  seed:   { nutrition:1.0, spoil:0.00004, color:0xd4b060, r:0.28, name:'Seed Cache'   },
+  fruit:  { nutrition:2.5, spoil:0.0003,  color:0xe05030, r:0.52, name:'Fruit Drop'   },
+  insect: { nutrition:3.5, spoil:0.0002,  color:0x4a6030, r:0.45, name:'Dead Insect'  },
+  sugar:  { nutrition:1.5, spoil:0.0,     color:0xf0e080, r:0.38, name:'Sugar Spill'  },
+  fungus: { nutrition:2.8, spoil:0.0004,  color:0x7a9060, r:0.48, name:'Fungus Patch' },
+};
+
+const THREAT_DEF = {
+  spider: { hp:65,   dmg:10, speed:1.6, color:0x4a1a0a, sz:1.2, name:'Spider'      },
+  beetle: { hp:95,   dmg:16, speed:0.9, color:0x181828, sz:1.5, name:'Beetle'      },
+  rival:  { hp:35,   dmg:7,  speed:1.4, color:0xa82818, sz:0.9, name:'Rival Ant'   },
+  bird:   { hp:9999, dmg:40, speed:0,   color:0x505068, sz:3.0, name:'Bird Shadow' },
+};
+
+const EVO_TREE = {
+  senses:   { title:'Senses', upgrades:{
+    betterSmell:  { name:'Enhanced Olfaction',   cost:4, desc:'Sense radius ×1.5',             req:[] },
+    dangerDetect: { name:'Danger Sense',          cost:3, desc:'Threat detection radius ×2',    req:[] },
+    pheroMemory:  { name:'Pheromone Memory',      cost:5, desc:'Trails decay 50% slower',       req:['betterSmell'] },
+    nightNav:     { name:'Night Navigation',      cost:6, desc:'No speed penalty at night',     req:['betterSmell'] },
+  }},
+  foraging: { title:'Foraging', upgrades:{
+    fastCarry:    { name:'Swift Carriers',        cost:4, desc:'Carrying speed +30%',           req:[] },
+    recruitment:  { name:'Mass Recruitment',      cost:5, desc:'Food trails 40% stronger',      req:[] },
+    foodEval:     { name:'Food Connoisseur',       cost:3, desc:'Prefer higher-nutrition food',  req:[] },
+    efficiency:   { name:'Metabolic Efficiency',  cost:4, desc:'Energy drain −20%',             req:['fastCarry'] },
+  }},
+  defence:  { title:'Defence', upgrades:{
+    strongSol:    { name:'Hardened Warriors',     cost:5, desc:'Soldier damage ×1.5',           req:[] },
+    alarmResp:    { name:'Alarm Response',        cost:4, desc:'Soldiers respond to danger faster',req:[] },
+    nestChoke:    { name:'Defensive Chokepoints', cost:6, desc:'Threats deal −30% damage in nest',req:['strongSol'] },
+    venomSpray:   { name:'Venom Spray',           cost:8, desc:'Soldiers deal AoE venom damage',req:['strongSol'] },
+  }},
+  brood:    { title:'Brood & Queen', upgrades:{
+    fastEgg:      { name:'Rapid Oviposition',     cost:5, desc:'Queen lays eggs 50% faster',    req:[] },
+    nurseEff:     { name:'Expert Nurses',         cost:4, desc:'Larvae mature 30% faster',      req:[] },
+    larvalRes:    { name:'Larval Resilience',      cost:3, desc:'Larvae survive starvation longer',req:[] },
+    emerQueenRec: { name:'Emergency Succession',  cost:10,desc:'A worker can replace the queen',req:['fastEgg'] },
+  }},
+  nest:     { title:'Nest Engineering', upgrades:{
+    fastDig:      { name:'Efficient Excavation',  cost:4, desc:'Nest expands 40% faster',       req:[] },
+    floodRes:     { name:'Flood Resistance',      cost:5, desc:'Flooding kills no brood',        req:[] },
+    thermalReg:   { name:'Thermal Regulation',    cost:6, desc:'Temperature extremes −50% effect',req:[] },
+    foodPreserve: { name:'Food Preservation',     cost:4, desc:'Food stores spoil 5× slower',   req:[] },
+  }},
+  social:   { title:'Social Behaviour', upgrades:{
+    roleAlloc:    { name:'Dynamic Role Allocation',cost:5,desc:'Better caste distribution',     req:[] },
+    taskSwitch:   { name:'Task Flexibility',      cost:4, desc:'Task switching 50% faster',     req:[] },
+    crowdTol:     { name:'Crowd Tolerance',       cost:3, desc:'Crowding stress reduced',       req:[] },
+    wasteManage:  { name:'Sanitation Protocol',   cost:4, desc:'Disease outbreaks less severe', req:[] },
+  }},
+};
+
+// ================================================================
+//  MATH UTILITIES
+// ================================================================
+const lerp  = (a,b,t) => a+(b-a)*t;
+const clamp = (v,lo,hi) => Math.max(lo, Math.min(hi, v));
+const randf = (a,b) => a + Math.random()*(b-a);
+const randi = (a,b) => Math.floor(randf(a, b+1));
+const dist2d = (ax,az,bx,bz) => Math.hypot(ax-bx, az-bz);
+
+function wrapAngle(a) { return ((a % (Math.PI*2)) + Math.PI*2) % (Math.PI*2); }
+function angleDiff(from, to) {
+  let d = wrapAngle(to - from);
+  return d > Math.PI ? d - Math.PI*2 : d;
+}
+
+// Value noise
+function vnoise(x, y) {
+  const ix=Math.floor(x), iy=Math.floor(y);
+  const fx=x-ix, fy=y-iy;
+  const ux=fx*fx*(3-2*fx), uy=fy*fy*(3-2*fy);
+  const h=(px,py) => { let n=Math.sin(px*127.1+py*311.7)*43758.545; return n-Math.floor(n); };
+  return lerp(lerp(h(ix,iy),h(ix+1,iy),ux), lerp(h(ix,iy+1),h(ix+1,iy+1),ux), uy);
+}
+function fbm(x, y, oct=5) {
+  let v=0,a=1,f=1,s=0;
+  for(let i=0;i<oct;i++){v+=vnoise(x*f,y*f)*a;s+=a;a*=0.5;f*=2.05;}
+  return v/s;
+}
+
+// ================================================================
+//  SIMULATION CLOCK
+// ================================================================
+class SimClock {
+  constructor() {
+    this.gameTime  = 0;
+    this.speed     = 2;
+    this.paused    = false;
+    this.day       = 1;
+    this.hour      = 7.0;
+    this.totalDays = 0;
+    this.season    = 0; // 0=spring 1=summer 2=autumn 3=winter
+  }
+  advance(gameDt) {
+    this.gameTime += gameDt;
+    this.hour += gameDt / (C.DAY_SECS / 24);
+    if (this.hour >= 24) {
+      this.hour -= 24;
+      this.day++;
+      this.totalDays++;
+      this.season = Math.floor((this.totalDays % 120) / 30);
+    }
+  }
+  get isDay()  { return this.hour >= 5.5 && this.hour < 19.5; }
+  get isDawn() { return this.hour >= 5.5 && this.hour < 7.5; }
+  get isDusk() { return this.hour >= 18 && this.hour < 20; }
+  get seasonName() { return ['Spring','Summer','Autumn','Winter'][this.season]; }
+  get timeStr() {
+    const h = String(Math.floor(this.hour)).padStart(2,'0');
+    const m = String(Math.floor((this.hour%1)*60)).padStart(2,'0');
+    return `${h}:${m}`;
+  }
+}
+
+// ================================================================
+//  PHEROMONE FIELD  (4-channel grid)
+// ================================================================
+class PheromoneField {
+  constructor() {
+    this.size = C.GRID;
+    this.n    = C.GRID * C.GRID;
+    this.grids = {
+      food:    new Float32Array(this.n),
+      danger:  new Float32Array(this.n),
+      home:    new Float32Array(this.n),
+      explore: new Float32Array(this.n),
+    };
+    this.decayPerSec = { food:0.22, danger:0.55, home:0.08, explore:0.30 };
+    this._buf = new Float32Array(this.n);
+    this._diffTimer = 0;
+  }
+
+  _toGrid(wx, wz) {
+    const gx = clamp(Math.floor((wx+C.HALF)/C.WORLD*this.size), 0, this.size-1);
+    const gz = clamp(Math.floor((wz+C.HALF)/C.WORLD*this.size), 0, this.size-1);
+    return gx + gz*this.size;
+  }
+
+  deposit(wx, wz, type, amount) {
+    const i = this._toGrid(wx, wz);
+    this.grids[type][i] = Math.min(1, this.grids[type][i] + amount);
+  }
+
+  sample(wx, wz, type) {
+    return this.grids[type][this._toGrid(wx, wz)];
+  }
+
+  sampleGradient(wx, wz, type) {
+    const gx = clamp(Math.floor((wx+C.HALF)/C.WORLD*this.size), 1, this.size-2);
+    const gz = clamp(Math.floor((wz+C.HALF)/C.WORLD*this.size), 1, this.size-2);
+    const g  = this.grids[type], s = this.size;
+    const dx = g[gz*s+gx+1] - g[gz*s+gx-1];
+    const dz = g[(gz+1)*s+gx] - g[(gz-1)*s+gx];
+    return { dx, dz };
+  }
+
+  update(dt) {
+    for (const type in this.grids) {
+      const rate = Math.exp(-this.decayPerSec[type] * dt);
+      const g = this.grids[type];
+      for (let i=0;i<this.n;i++) { g[i]*=rate; if(g[i]<0.001)g[i]=0; }
+    }
+    this._diffTimer += dt;
+    if (this._diffTimer > 1.5) { this._diffuse(); this._diffTimer=0; }
+  }
+
+  _diffuse() {
+    for (const type in this.grids) {
+      const g=this.grids[type], s=this.size, buf=this._buf;
+      for (let z=1;z<s-1;z++) for (let x=1;x<s-1;x++) {
+        const i=z*s+x, v=g[i];
+        if(v<0.005){buf[i]=0;continue;}
+        buf[i]=v*0.86+(g[i-1]+g[i+1]+g[i-s]+g[i+s])*0.035;
+      }
+      for(let i=0;i<this.n;i++) if(buf[i]>0) g[i]=Math.min(1,buf[i]);
+    }
+  }
+}
+
+// ================================================================
+//  TERRAIN
+// ================================================================
+class Terrain {
+  constructor(scene) {
+    this.scene = scene;
+    this._hmRes = 180;
+    this._hm    = new Float32Array(this._hmRes * this._hmRes);
+    this._buildHeightmap();
+    this.mesh = this._buildMesh();
+  }
+
+  _h(x, z) {
+    const nx=x/C.HALF*2, nz=z/C.HALF*2;
+    let h=fbm(nx*1.6+9.3, nz*1.6+7.1, 5)*7.5;
+    const d=Math.sqrt(x*x+z*z);
+    h=lerp(h, 0.4, Math.max(0, 1-d/20));
+    return Math.max(0, h);
+  }
+
+  _buildHeightmap() {
+    const r=this._hmRes;
+    for(let iz=0;iz<r;iz++) for(let ix=0;ix<r;ix++) {
+      const wx=(ix/r-0.5)*C.WORLD, wz=(iz/r-0.5)*C.WORLD;
+      this._hm[iz*r+ix]=this._h(wx,wz);
+    }
+  }
+
+  getHeight(wx, wz) {
+    const r=this._hmRes;
+    const ix=clamp(Math.round((wx/C.WORLD+0.5)*r),0,r-1);
+    const iz=clamp(Math.round((wz/C.WORLD+0.5)*r),0,r-1);
+    return this._hm[iz*r+ix];
+  }
+
+  _hCol(h) {
+    if(h<0.5) return {r:0.32,g:0.19,b:0.10};
+    if(h<2.0) return {r:0.26,g:0.31,b:0.12};
+    if(h<4.5) return {r:0.21,g:0.26,b:0.10};
+    return {r:0.42,g:0.37,b:0.30};
+  }
+
+  _buildMesh() {
+    const segs=96;
+    const geo=new THREE.PlaneGeometry(C.WORLD,C.WORLD,segs,segs);
+    geo.rotateX(-Math.PI/2);
+    const pos=geo.attributes.position;
+    const cols=new Float32Array(pos.count*3);
+    for(let i=0;i<pos.count;i++){
+      const x=pos.getX(i), z=pos.getZ(i);
+      const h=this._h(x,z);
+      pos.setY(i,h);
+      const c=this._hCol(h);
+      cols[i*3]=c.r;cols[i*3+1]=c.g;cols[i*3+2]=c.b;
+    }
+    geo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));
+    geo.computeVertexNormals();
+    this.mat=new THREE.MeshLambertMaterial({vertexColors:true});
+    const mesh=new THREE.Mesh(geo,this.mat);
+    mesh.receiveShadow=true;
+    mesh.userData={type:'terrain'};
+    this.scene.add(mesh);
+    return mesh;
+  }
+}
+
+// ================================================================
+//  BROOD ITEM
+// ================================================================
+class BroodItem {
+  constructor(type, casteTarget) {
+    this.type        = type; // 'egg'|'larva'|'pupa'
+    this.casteTarget = casteTarget;
+    this.age         = 0;
+    this.health      = 1.0;
+    this.hunger      = 0; // larvae only
+  }
+
+  // returns null | 'emerge' | 'died'
+  update(dt, colony) {
+    this.age += dt;
+    const upg = colony.upgrades;
+
+    if (this.type==='egg') {
+      const t = (80) / (upg.has('fastEgg') ? 1.5 : 1);
+      if (this.age >= t) { this.type='larva'; this.age=0; }
+
+    } else if (this.type==='larva') {
+      this.hunger += dt * (upg.has('larvalRes') ? 0.55 : 0.85);
+      if (this.hunger > 100) this.health -= dt * (upg.has('larvalRes') ? 0.06 : 0.12);
+      const t = (160) / (upg.has('nurseEff') ? 1.3 : 1);
+      if (this.age >= t && this.health > 0.25) { this.type='pupa'; this.age=0; }
+
+    } else { // pupa
+      const cold = colony.world.env.isCold && !upg.has('thermalReg');
+      const t = cold ? 165 : 110;
+      if (this.age >= t) return 'emerge';
+    }
+
+    if (this.health <= 0) return 'died';
+    return null;
+  }
+}
+
+// ================================================================
+//  FOOD SOURCE
+// ================================================================
+let _foodId = 1;
+class FoodSource {
+  constructor(x, z, type, qty, terrain) {
+    this.id       = _foodId++;
+    this.x        = x;
+    this.z        = z;
+    this.y        = terrain.getHeight(x,z);
+    this.type     = type;
+    this.quantity = qty;
+    this.maxQty   = qty;
+    this.alive    = true;
+    this.mesh     = null;
+    this.discovered = false;
+  }
+  update(dt, colony) {
+    if (!this.alive) return;
+    const rate = FOOD_DEF[this.type].spoil * (colony.upgrades.has('foodPreserve') ? 0.2 : 1);
+    this.quantity -= rate * dt;
+    if (this.quantity <= 0) this.alive = false;
+  }
+  get pct() { return Math.max(0, this.quantity/this.maxQty); }
+}
+
+// ================================================================
+//  THREAT
+// ================================================================
+let _threatId = 1;
+class Threat {
+  constructor(x, z, type, terrain) {
+    this.id       = _threatId++;
+    this.x        = x;
+    this.z        = z;
+    this.y        = terrain.getHeight(x,z);
+    this.type     = type;
+    const td      = THREAT_DEF[type];
+    this.health   = td.hp;
+    this.maxHealth= td.hp;
+    this.heading  = Math.random()*Math.PI*2;
+    this.state    = 'wandering';
+    this.target   = null;
+    this.alive    = true;
+    this.mesh     = null;
+    this._wt      = 0;
+    this._lifetime= type==='bird' ? 8 : 9999;
+    this._lt      = 0;
+  }
+
+  update(dt, ants, colony, terrain) {
+    if (!this.alive) return;
+    this._lt += dt;
+    if (this._lt >= this._lifetime) { this.alive=false; return; }
+
+    if (this.type === 'bird') {
+      // Shadow sweeps across terrain
+      this.x += Math.cos(this.heading)*5*dt;
+      this.z += Math.sin(this.heading)*5*dt;
+      if (Math.abs(this.x)>C.HALF-5||Math.abs(this.z)>C.HALF-5) this.alive=false;
+      this.y = terrain.getHeight(this.x,this.z)+0.1;
+      // Deal damage to ants below
+      for (const ant of ants) {
+        if (!ant.alive||ant.underground) continue;
+        if (dist2d(ant.x,ant.z,this.x,this.z)<4) ant.health -= THREAT_DEF.bird.dmg*dt;
+      }
+      return;
+    }
+
+    // Find closest surface ant
+    let closest=null, cDist=18;
+    for (const ant of ants) {
+      if(!ant.alive||ant.underground) continue;
+      const d=dist2d(this.x,this.z,ant.x,ant.z);
+      if(d<cDist){cDist=d;closest=ant;}
+    }
+
+    if (closest) {
+      this.state='hunting';
+      const da=Math.atan2(closest.z-this.z, closest.x-this.x);
+      const diff=angleDiff(this.heading,da);
+      this.heading += clamp(diff,-Math.PI*2.5*dt,Math.PI*2.5*dt);
+      this.x += Math.cos(this.heading)*THREAT_DEF[this.type].speed*dt;
+      this.z += Math.sin(this.heading)*THREAT_DEF[this.type].speed*dt;
+      if (cDist < 1.6 && closest.alive) {
+        closest.health -= THREAT_DEF[this.type].dmg*dt;
+        if (closest.health <= 0 && closest.alive) {
+          closest.alive = false;
+          colony.onAntDied(closest);
+          colony.stats.enemyKills = (colony.stats.enemyKills||0)+1;
+        }
+      }
+    } else {
+      this.state='wandering';
+      this._wt += dt;
+      if (this._wt > randf(2,5)) { this.heading=Math.random()*Math.PI*2; this._wt=0; }
+      this.x += Math.cos(this.heading)*THREAT_DEF[this.type].speed*0.45*dt;
+      this.z += Math.sin(this.heading)*THREAT_DEF[this.type].speed*0.45*dt;
+    }
+
+    this.x=clamp(this.x,-C.HALF+3,C.HALF-3);
+    this.z=clamp(this.z,-C.HALF+3,C.HALF-3);
+    this.y=terrain.getHeight(this.x,this.z)+0.25;
+
+    if (this.health<=0) { this.alive=false; }
+    if (dist2d(this.x,this.z,0,0)>C.HALF*0.9) this.alive=false;
+  }
+}
+
+// ================================================================
+//  ANT AGENT
+// ================================================================
+let _antId = 1;
+class Ant {
+  constructor(caste, colony, world) {
+    this.id      = _antId++;
+    this.caste   = caste;
+    this.colony  = colony;
+    this.world   = world;
+
+    const cd = CASTE_DEF[caste];
+    this.maxHealth = 100;
+    this.health    = 100;
+    this.maxEnergy = cd.maxEnergy;
+    this.energy    = cd.maxEnergy;
+    this.maxAge    = cd.maxAge;
+    this.age       = 0;
+
+    this.x = randf(-3,3);
+    this.z = randf(-3,3);
+    this.y = 0;
+    this.heading   = Math.random()*Math.PI*2;
+    this.underground = true;
+
+    this.state     = 'idle';
+    this.stTimer   = 0;
+    this.target    = null;
+    this.carrying  = null;
+    this.alive     = true;
+
+    this._pTimer   = 0;
+    this._wAngle   = Math.random()*Math.PI*2;
+    this.legPhase  = Math.random()*Math.PI*2;
+    this.idleWait  = randf(0.5,3);
+    this.mesh      = null;
+  }
+
+  // ---- Property helpers ----
+  get senseRadius() {
+    let r = CASTE_DEF[this.caste].sense;
+    if (this.colony.upgrades.has('betterSmell')) r*=1.5;
+    return r;
+  }
+  get baseSpeed() {
+    let s = CASTE_DEF[this.caste].speed;
+    const u = this.colony.upgrades;
+    if (this.carrying && u.has('fastCarry')) s*=1.3;
+    if (!this.world.clock.isDay && !u.has('nightNav')) s*=0.75;
+    if (this.energy<20) s*=0.6;
+    if (this.world.env.isHeatwave && !u.has('thermalReg')) s*=0.78;
+    if (this.world.env.isCold    && !u.has('thermalReg')) s*=0.70;
+    return s;
+  }
+  get energyDrain() {
+    let d=1;
+    if (this.carrying) d*=1.4;
+    if (this.world.env.isHeatwave && !this.colony.upgrades.has('thermalReg')) d*=1.7;
+    if (this.world.env.isCold     && !this.colony.upgrades.has('thermalReg')) d*=1.4;
+    if (this.colony.upgrades.has('efficiency')) d*=0.80;
+    return d;
+  }
+  get distToNest() { return dist2d(this.x,this.z,0,0); }
+
+  // ---- Movement helpers ----
+  _move(dt) {
+    if (this.underground) return;
+    this.x += Math.cos(this.heading)*this.baseSpeed*dt;
+    this.z += Math.sin(this.heading)*this.baseSpeed*dt;
+    this.x  = clamp(this.x,-C.HALF+2,C.HALF-2);
+    this.z  = clamp(this.z,-C.HALF+2,C.HALF-2);
+    this.y  = this.world.terrain.getHeight(this.x,this.z)+0.12;
+  }
+
+  _steer(tx, tz, strength, dt) {
+    const da = Math.atan2(tz-this.z, tx-this.x);
+    const diff = angleDiff(this.heading, da);
+    const maxT = Math.PI*3*strength*dt;
+    this.heading += clamp(diff,-maxT,maxT);
+  }
+
+  _wander(dt) {
+    this._wAngle += randf(-1.8,1.8)*dt*3;
+    this.heading  = wrapAngle(this.heading + Math.sin(this._wAngle)*0.6*dt*5);
+    this._boundsAvoid();
+    this._move(dt);
+  }
+
+  _boundsAvoid() {
+    const m=6;
+    if(this.x<-C.HALF+m) this.heading=wrapAngle(lerp(this.heading,0,0.15));
+    if(this.x> C.HALF-m) this.heading=wrapAngle(lerp(this.heading,Math.PI,0.15));
+    if(this.z<-C.HALF+m) this.heading=wrapAngle(lerp(this.heading,Math.PI/2,0.15));
+    if(this.z> C.HALF-m) this.heading=wrapAngle(lerp(this.heading,-Math.PI/2,0.15));
+  }
+
+  _enterNest() {
+    this.underground=true;
+    this.state='idle';
+    this.stTimer=0;
+    if (this.carrying) {
+      const n = this.carrying.nutrition*this.carrying.qty;
+      this.colony.addFood(n);
+      this.colony.stats.foodCollected+=n;
+      this.carrying=null;
+    }
+  }
+
+  _exitNest() {
+    this.underground=false;
+    this.x=randf(-4,4);
+    this.z=randf(-4,4);
+    this.y=this.world.terrain.getHeight(this.x,this.z)+0.12;
+    this.heading=Math.random()*Math.PI*2;
+  }
+
+  _nearestFood() {
+    let best=null, bd=this.senseRadius;
+    for(const f of this.world.foods){
+      if(!f.alive||f.quantity<=0) continue;
+      const d=dist2d(this.x,this.z,f.x,f.z);
+      if(d<bd){
+        if(this.colony.upgrades.has('foodEval')){
+          // Prefer higher-nutrition food
+          const score=FOOD_DEF[f.type].nutrition/(d+0.1);
+          if(!best||score>FOOD_DEF[best.type].nutrition/(bd+0.1)){bd=d;best=f;}
+        } else {
+          bd=d;best=f;
+        }
+      }
+    }
+    return best;
+  }
+
+  _nearestThreat() {
+    const r = this.senseRadius*(this.colony.upgrades.has('dangerDetect')?2:1);
+    let best=null, bd=r;
+    for(const t of this.world.threats){
+      if(!t.alive) continue;
+      const d=dist2d(this.x,this.z,t.x,t.z);
+      if(d<bd){bd=d;best=t;}
+    }
+    return best;
+  }
+
+  // ---- Main update ----
+  update(dt) {
+    if (!this.alive) return;
+
+    this.age      += dt;
+    this.energy   -= this.energyDrain * dt;
+    this.stTimer  += dt;
+    this.legPhase += dt*this.baseSpeed*9;
+
+    // Starvation
+    if (this.energy<=0) {
+      this.health -= 5*dt;
+      this.energy  = 0;
+    }
+
+    // Refuel underground from stores
+    if (this.underground && this.colony.foodStores>0.1 && this.energy<this.maxEnergy) {
+      const eat=Math.min(8*dt, this.maxEnergy-this.energy, this.colony.foodStores*0.5);
+      this.energy+=eat;
+      this.colony.foodStores-=eat*0.4;
+    }
+
+    if (this.health<=0||this.age>this.maxAge) {
+      this._die(); return;
+    }
+
+    // State machine
+    switch(this.state){
+      case 'idle':       this._sIdle(dt);      break;
+      case 'exploring':  this._sExplore(dt);   break;
+      case 'followFood': this._sFollowFood(dt); break;
+      case 'pickupFood': this._sPickup(dt);    break;
+      case 'carryFood':  this._sCarry(dt);     break;
+      case 'returnHome': this._sReturnHome(dt);break;
+      case 'feedBrood':  this._sFeedBrood(dt); break;
+      case 'tendQueen':  this._sTendQueen(dt); break;
+      case 'patrolling': this._sPatrol(dt);    break;
+      case 'attacking':  this._sAttack(dt);    break;
+      case 'fleeing':    this._sFlee(dt);      break;
+    }
+
+    // Pheromone deposits
+    this._pTimer+=dt;
+    if(this._pTimer>=0.18){
+      this._pTimer=0;
+      this._depositPhero();
+    }
+  }
+
+  _depositPhero() {
+    if (this.underground) return;
+    const ph=this.world.pheromones;
+    ph.deposit(this.x,this.z,'home',0.04);
+    if (this.state==='carryFood') {
+      const str=this.colony.upgrades.has('recruitment')?1.0:0.72;
+      ph.deposit(this.x,this.z,'food',str);
+    }
+    if (this.state==='fleeing'||this.state==='attacking') {
+      ph.deposit(this.x,this.z,'danger',0.55);
+    }
+    if (this.caste==='scout'&&this.state==='exploring') {
+      ph.deposit(this.x,this.z,'explore',0.12);
+    }
+  }
+
+  // ---- IDLE ----
+  _sIdle(dt) {
+    this.idleWait-=dt;
+    if(this.idleWait>0) return;
+
+    const col=this.colony;
+
+    if (this.caste==='nurse') {
+      const hungry=col.brood.find(b=>b.type==='larva'&&b.hunger>35);
+      if (hungry&&col.foodStores>0.5) { this.state='feedBrood'; this.stTimer=0; return; }
+      if (col.queen?.alive&&col.queen.feedNeed>18&&col.foodStores>1) {
+        this.state='tendQueen'; this.stTimer=0; return;
+      }
+    }
+
+    if (this.caste==='soldier') {
+      if(this.energy>40){ this.state='patrolling'; this._exitNest(); return; }
+    }
+
+    // Workers, scouts: go forage
+    if ((this.caste==='worker'||this.caste==='scout') && this.energy>45) {
+      if (col.foodStores<col.maxFoodStores*0.9) {
+        this.state='exploring'; this._exitNest(); return;
+      }
+    }
+
+    this.idleWait=randf(1,4);
+  }
+
+  // ---- EXPLORING ----
+  _sExplore(dt) {
+    const threat=this._nearestThreat();
+    if(threat){
+      if(this.caste==='soldier'){this.target={type:'threat',obj:threat};this.state='attacking';this.stTimer=0;return;}
+      this._startFlee(threat);return;
+    }
+    // Check danger pheromone
+    const dph=this.world.pheromones.sample(this.x,this.z,'danger');
+    if(dph>0.28&&this.caste!=='soldier'){this._startFleePhero();return;}
+
+    if(this.energy<20){this.state='returnHome';this.stTimer=0;return;}
+
+    const food=this._nearestFood();
+    if(food){this.target={type:'food',obj:food};this.state='pickupFood';this.stTimer=0;return;}
+
+    const fv=this.world.pheromones.sample(this.x,this.z,'food');
+    if(fv>0.12&&!this.carrying){this.state='followFood';this.stTimer=0;return;}
+
+    this._wander(dt);
+
+    if(this.distToNest>C.HALF*0.88) {this.state='returnHome';this.stTimer=0;return;}
+    const maxExp=this.caste==='scout'?110:65;
+    if(this.stTimer>maxExp){this.state='returnHome';this.stTimer=0;return;}
+  }
+
+  // ---- FOLLOW FOOD PHEROMONE ----
+  _sFollowFood(dt) {
+    if(this.energy<20){this.state='returnHome';this.stTimer=0;return;}
+    const g=this.world.pheromones.sampleGradient(this.x,this.z,'food');
+    const len=Math.hypot(g.dx,g.dz);
+    if(len<0.001){this.state='exploring';this.stTimer=0;return;}
+
+    const food=this._nearestFood();
+    if(food){this.target={type:'food',obj:food};this.state='pickupFood';this.stTimer=0;return;}
+
+    const da=Math.atan2(g.dz,g.dx);
+    const diff=angleDiff(this.heading,da);
+    this.heading+=clamp(diff,-Math.PI*4*dt,Math.PI*4*dt);
+    this.heading+=randf(-0.3,0.3)*dt; // small noise
+    this._move(dt);
+
+    const v=this.world.pheromones.sample(this.x,this.z,'food');
+    if(v<0.04){this.state='exploring';this.stTimer=0;return;}
+  }
+
+  // ---- PICKUP FOOD ----
+  _sPickup(dt) {
+    const f=this.target?.obj;
+    if(!f||!f.alive||f.quantity<=0){this.target=null;this.state='exploring';this.stTimer=0;return;}
+    this._steer(f.x,f.z,2,dt);
+    this._move(dt);
+    if(dist2d(this.x,this.z,f.x,f.z)<1.5){
+      const take=Math.min(f.quantity,10);
+      f.quantity-=take;
+      if(f.quantity<=0)f.alive=false;
+      this.carrying={type:f.type,nutrition:FOOD_DEF[f.type].nutrition,qty:take};
+      this.world.pheromones.deposit(this.x,this.z,'food',1.0);
+      this.state='carryFood';this.stTimer=0;
+    }
+  }
+
+  // ---- CARRY FOOD HOME ----
+  _sCarry(dt) {
+    this._steer(0,0,2,dt);
+    this._move(dt);
+    if(this.distToNest<3.5)this._enterNest();
+  }
+
+  // ---- RETURN HOME ----
+  _sReturnHome(dt) {
+    this._steer(0,0,2,dt);
+    this._move(dt);
+    if(this.distToNest<3.5)this._enterNest();
+  }
+
+  // ---- FEED BROOD (nurses/workers underground) ----
+  _sFeedBrood(dt) {
+    const hungry=this.colony.brood.find(b=>b.type==='larva'&&b.hunger>20);
+    if(!hungry||this.colony.foodStores<0.5){
+      this.state='idle';this.idleWait=randf(0.5,2);return;
+    }
+    const feed=Math.min(3.5*dt, hungry.hunger, this.colony.foodStores);
+    hungry.hunger-=feed*2.5;
+    this.colony.foodStores-=feed;
+    if(this.stTimer>20){this.state='idle';this.idleWait=randf(0.5,2);}
+  }
+
+  // ---- TEND QUEEN ----
+  _sTendQueen(dt) {
+    const q=this.colony.queen;
+    if(!q?.alive){this.state='idle';this.idleWait=1;return;}
+    if(q.feedNeed>0&&this.colony.foodStores>0.5){
+      const f=Math.min(6*dt,q.feedNeed,this.colony.foodStores);
+      q.feedNeed-=f;
+      q.energy=Math.min(q.maxEnergy,q.energy+f*2.5);
+      this.colony.foodStores-=f;
+    }
+    if(this.stTimer>12){this.state='idle';this.idleWait=randf(0.5,1.5);}
+  }
+
+  // ---- PATROL (soldiers) ----
+  _sPatrol(dt) {
+    const threat=this._nearestThreat();
+    if(threat){this.target={type:'threat',obj:threat};this.state='attacking';this.stTimer=0;return;}
+    const dph=this.world.pheromones.sample(this.x,this.z,'danger');
+    if(dph>0.2){
+      const g=this.world.pheromones.sampleGradient(this.x,this.z,'danger');
+      this._steer(this.x+g.dx*15,this.z+g.dz*15,2,dt);
+      this._move(dt);return;
+    }
+    const patR=14+this.id%5*2.5;
+    const tx=Math.cos(this.stTimer*0.28+this.id)*patR;
+    const tz=Math.sin(this.stTimer*0.28+this.id)*patR;
+    this._steer(tx,tz,1,dt);
+    this._move(dt);
+    this.world.pheromones.deposit(this.x,this.z,'home',0.08);
+    if(this.stTimer>130||this.energy<25){this.state='returnHome';this.stTimer=0;}
+  }
+
+  // ---- ATTACK ----
+  _sAttack(dt) {
+    const t=this.target?.obj;
+    if(!t?.alive){
+      const nt=this._nearestThreat();
+      if(nt){this.target={type:'threat',obj:nt};}
+      else{this.state='patrolling';this.stTimer=0;}
+      return;
+    }
+    this._steer(t.x,t.z,2.5,dt);
+    this._move(dt);
+    const d=dist2d(this.x,this.z,t.x,t.z);
+    if(d<1.8){
+      let dmg=this.caste==='soldier'?14:5;
+      if(this.colony.upgrades.has('strongSol')&&this.caste==='soldier')dmg*=1.5;
+      // Venom spray AoE
+      if(this.colony.upgrades.has('venomSpray')&&this.caste==='soldier'){
+        for(const ot of this.world.threats){
+          if(ot.alive&&dist2d(t.x,t.z,ot.x,ot.z)<3)ot.health-=dmg*0.4*dt;
+        }
+      }
+      t.health-=dmg*dt;
+      const bd=THREAT_DEF[t.type]?.dmg||5;
+      const nestMod=this.colony.upgrades.has('nestChoke')?0.7:1;
+      this.health-=bd*0.45*nestMod*dt;
+      if(this.health<18){this._startFlee(t);return;}
+    }
+  }
+
+  // ---- FLEE ----
+  _sFlee(dt) {
+    const tx=this.target?.fx??-this.x*3;
+    const tz=this.target?.fz??-this.z*3;
+    this._steer(tx,tz,2,dt);
+    this._move(dt);
+    this.world.pheromones.deposit(this.x,this.z,'danger',0.35);
+    if(this.stTimer>12||this.distToNest<4.5){
+      this.state='returnHome';this.stTimer=0;
+    }
+  }
+
+  _startFlee(threat) {
+    this.state='fleeing';this.stTimer=0;
+    this.target={fx:this.x-(threat.x-this.x)*4,fz:this.z-(threat.z-this.z)*4};
+    this.world.pheromones.deposit(this.x,this.z,'danger',0.8);
+  }
+
+  _startFleePhero() {
+    const g=this.world.pheromones.sampleGradient(this.x,this.z,'danger');
+    this.state='fleeing';this.stTimer=0;
+    this.target={fx:this.x-g.dx*12,fz:this.z-g.dz*12};
+  }
+
+  _die() {
+    if(!this.alive) return; // guard against double-call
+    this.alive=false;
+    this.colony.onAntDied(this);
+  }
+}
+
+// ================================================================
+//  QUEEN
+// ================================================================
+class Queen {
+  constructor(colony, world) {
+    this.colony  = colony;
+    this.world   = world;
+    const cd     = CASTE_DEF.queen;
+    this.health  = 100;
+    this.maxHealth=100;
+    this.energy  = cd.maxEnergy;
+    this.maxEnergy=cd.maxEnergy;
+    this.age     = 0;
+    this.maxAge  = cd.maxAge;
+    this.alive   = true;
+    this.feedNeed= 0;
+    this.fertility=1.0;
+    this.eggsLaid= 0;
+    this._eggCd  = 0;
+    this.stress  = 0;
+  }
+
+  update(dt) {
+    if(!this.alive) return;
+    this.age+=dt;
+    this._eggCd-=dt;
+    this.feedNeed+=dt*1.8;
+
+    // If colony has food, nurses will feed via tendQueen state
+    // If unfed too long, health drops
+    if(this.feedNeed>55) this.health-=dt*0.6;
+    if(this.feedNeed>80) this.health-=dt*1.2;
+
+    // Age affects health slowly
+    if(this.age>this.maxAge*0.8) this.health-=dt*0.08;
+
+    this.stress=this.colony.stress;
+    this.fertility=clamp(1.0-this.stress*0.55-Math.max(0,(this.feedNeed-30)/80),0,1);
+
+    // Lay egg
+    const broods=this.colony.brood;
+    if(this._eggCd<=0&&this.fertility>0.15&&this.colony.foodStores>4&&
+       broods.filter(b=>b.type==='egg').length<28){
+      const base=18-this.fertility*12;
+      const interval=base/(this.colony.upgrades.has('fastEgg')?1.5:1);
+      this._eggCd=interval;
+      this._layEgg();
+    }
+
+    if(this.health<=0){
+      this.alive=false;
+      this.colony.onQueenDied();
+    }
+  }
+
+  _layEgg() {
+    const pop=this.colony.getAdultPop();
+    const p=this.colony.population;
+    let caste='worker';
+    const solFrac=(p.soldiers||0)/Math.max(1,pop);
+    const scFrac=(p.scouts||0)/Math.max(1,pop);
+    const nuFrac=(p.nurses||0)/Math.max(1,pop);
+    const upg=this.colony.upgrades;
+
+    if(upg.has('roleAlloc')&&this.colony.stress>0.5&&solFrac<0.25) caste='soldier';
+    else if(solFrac<0.12) caste='soldier';
+    else if(scFrac<0.08) caste='scout';
+    else if(nuFrac<0.10) caste='nurse';
+    else caste='worker';
+
+    this.colony.brood.push(new BroodItem('egg',caste));
+    this.eggsLaid++;
+    this.colony.stats.totalEggs++;
+    this.colony.evolutionPoints+=0.01;
+  }
+
+  get healthPct() { return this.health/this.maxHealth; }
+}
+
+// ================================================================
+//  COLONY
+// ================================================================
+class Colony {
+  constructor(world) {
+    this.world       = world;
+    this.queen       = null;
+    this.ants        = [];
+    this.brood       = [];
+    this.nextId      = 1;
+    this.foodStores  = 60;
+    this.maxFoodStores=600;
+    this.stress      = 0;
+    this.evolutionPoints=0;
+    this.upgrades    = new Set();
+    this.generation  = 1;
+    this.population  = {workers:0,soldiers:0,scouts:0,nurses:0};
+    this.stats       = {totalEggs:0,foodCollected:0,deaths:0,kills:0,enemyKills:0,daysLived:0};
+    this._dayTimer   = 0;
+    this._popTimer   = 0;
+    this._nestLevel  = 0;
+    this.alive       = true;
+    this.gameOver    = false;
+    this.evolutionSystem = null;
+  }
+
+  init() {
+    this.queen = new Queen(this, this.world);
+    this._spawn('worker');this._spawn('worker');this._spawn('worker');
+    this._spawn('scout');this._spawn('scout');
+    this._spawn('soldier');
+    this._recount();
+  }
+
+  _spawn(caste) {
+    const ant=new Ant(caste,this,this.world);
+    ant.underground=false;
+    ant.x=randf(-5,5);ant.z=randf(-5,5);
+    ant.y=this.world.terrain.getHeight(ant.x,ant.z)+0.12;
+    this.ants.push(ant);
+    return ant;
+  }
+
+  addFood(amt) { this.foodStores=Math.min(this.maxFoodStores,this.foodStores+amt); }
+
+  getAdultPop() { return this.ants.filter(a=>a.alive).length; }
+
+  _recount() {
+    this.population={workers:0,soldiers:0,scouts:0,nurses:0};
+    for(const a of this.ants) if(a.alive&&a.caste!=='queen') {
+      this.population[a.caste]=(this.population[a.caste]||0)+1;
+    }
+  }
+
+  update(dt) {
+    if(!this.alive) return;
+
+    this.queen?.update(dt);
+
+    for(const ant of this.ants) ant.update(dt);
+
+    // Brood update
+    for(let i=this.brood.length-1;i>=0;i--){
+      const res=this.brood[i].update(dt,this);
+      if(res==='emerge'){
+        const b=this.brood.splice(i,1)[0];
+        const ant=this._spawn(b.casteTarget);
+        ant.underground=false;
+        this.world.events.log(`A new ${b.casteTarget} emerged from pupation!`,'good');
+        this.evolutionPoints+=0.5;
+        this._recount();
+      } else if(res==='died'){
+        this.brood.splice(i,1);
+        this.stats.deaths++;
+      }
+    }
+
+    // Prune dead ants
+    const before=this.ants.length;
+    this.ants=this.ants.filter(a=>a.alive);
+    if(this.ants.length<before) this._recount();
+
+    // Update stress
+    const pop=this.getAdultPop();
+    const sf=[
+      this.foodStores<8?0.55:this.foodStores<20?0.25:0,
+      this.queen&&this.queen.health<40?0.35:this.queen&&this.queen.health<65?0.15:0,
+      this.world.threats.filter(t=>t.alive).length>0?0.2:0,
+      !this.world.clock.isDay?0.04:0,
+      this.world.env.isHeatwave&&!this.upgrades.has('thermalReg')?0.22:0,
+    ];
+    const ts=clamp(sf.reduce((a,b)=>a+b,0),0,1);
+    this.stress=lerp(this.stress,ts,dt*0.4);
+    if(this.upgrades.has('crowdTol'))this.stress*=0.75;
+
+    // Food spoilage
+    const spoilMult=this.upgrades.has('foodPreserve')?0.2:1;
+    this.foodStores*=Math.exp(-0.0001*spoilMult*dt);
+
+    // Day counter
+    this._dayTimer+=dt;
+    if(this._dayTimer>=C.DAY_SECS){this._dayTimer-=C.DAY_SECS;this._onNewDay();}
+
+    // Population recount
+    this._popTimer+=dt;
+    if(this._popTimer>5){this._recount();this._popTimer=0;this._checkExpansion();}
+
+    // Spawn food collectors if running low
+    this._checkFoodNeed();
+
+    // Check game over
+    if(!this.queen?.alive&&pop===0&&this.brood.length===0){
+      this.alive=false;this.gameOver=true;
+    }
+  }
+
+  _onNewDay() {
+    this.stats.daysLived++;
+    this.evolutionPoints+=2;
+    const pop=this.getAdultPop();
+
+    if(pop>=15&&!this.upgrades.has('_m15')){this.upgrades.add('_m15');this.evolutionPoints+=3;
+      this.world.events.log('Milestone: 15 ants — evolution bonus!','good');}
+    if(pop>=30&&!this.upgrades.has('_m30')){this.upgrades.add('_m30');this.evolutionPoints+=5;
+      this.world.events.log('Milestone: 30 ants!','good');}
+    if(pop>=60&&!this.upgrades.has('_m60')){this.upgrades.add('_m60');this.evolutionPoints+=10;
+      this.world.events.log('Milestone: 60 ants — major bonus!','good');}
+    if(pop>=100&&!this.upgrades.has('_m100')){this.upgrades.add('_m100');this.evolutionPoints+=20;
+      this.world.events.log('Milestone: 100 ants!','good');}
+    if(this.stats.foodCollected>=300&&!this.upgrades.has('_f300')){
+      this.upgrades.add('_f300');this.evolutionPoints+=5;}
+
+    this.world.events.log(
+      `Day ${this.world.clock.day}: pop=${pop}, food=${Math.floor(this.foodStores)}, stress=${Math.floor(this.stress*100)}%`
+    ,'info');
+  }
+
+  _checkExpansion() {
+    const pop=this.getAdultPop();
+    if(pop>18&&this._nestLevel<1){this._nestLevel=1;this.world.nest.expand(1);
+      this.world.events.log('Colony expanded the nest!','good');}
+    if(pop>45&&this._nestLevel<2){this._nestLevel=2;this.world.nest.expand(2);}
+    if(pop>85&&this._nestLevel<3){this._nestLevel=3;this.world.nest.expand(3);}
+  }
+
+  _checkFoodNeed() {
+    // If food is low, nudge idle workers out
+    if(this.foodStores<10) {
+      for(const a of this.ants){
+        if(a.alive&&a.underground&&a.state==='idle'&&(a.caste==='worker'||a.caste==='scout')&&a.energy>40){
+          if(Math.random()<0.02){a.state='exploring';a._exitNest();break;}
+        }
+      }
+    }
+  }
+
+  onAntDied(ant) {
+    this.stats.deaths++;
+    this.stress=Math.min(1,this.stress+0.04);
+    this.evolutionPoints=Math.max(0,this.evolutionPoints-0.08);
+  }
+
+  onQueenDied() {
+    this.world.events.log('THE QUEEN HAS DIED! Colony is in crisis!','alert');
+    this.stress=1.0;
+    if(this.upgrades.has('emerQueenRec')){
+      // Find a nurse or worker to become new queen
+      const rep=this.ants.find(a=>a.alive&&(a.caste==='nurse'||a.caste==='worker'));
+      if(rep){
+        rep.alive=false; // remove from worker pool
+        const nq=new Queen(this,this.world);
+        nq.health=55;nq.fertility=0.45;
+        this.queen=nq;
+        this.world.events.log('Emergency succession: a new queen has risen!','warn');
+        return;
+      }
+    }
+    this.world.events.log('With no queen, the colony faces slow extinction.','alert');
+  }
+
+  onThreatKilled(threat) {
+    this.stats.kills++;
+    this.evolutionPoints+=1.5;
+    this.world.events.log(`${THREAT_DEF[threat.type].name} defeated!`,'good');
+  }
+
+  get eggCount()   { return this.brood.filter(b=>b.type==='egg').length; }
+  get larvaCount() { return this.brood.filter(b=>b.type==='larva').length; }
+  get pupaCount()  { return this.brood.filter(b=>b.type==='pupa').length; }
+}
+
+// ================================================================
+//  ENVIRONMENT
+// ================================================================
+class Env {
+  constructor() {
+    this.temperature = 22;
+    this.humidity    = 60;
+    this.isRaining   = false;
+    this.isHeatwave  = false;
+    this.isCold      = false;
+    this.rainIntensity=0;
+    this._wxTimer    = 0;
+    this._wxDuration = 0;
+    this._SBASE      = [20,28,18,8]; // spring summer autumn winter
+  }
+
+  triggerWeather(type, dur) {
+    this._wxTimer=0;this._wxDuration=dur;
+    if(type==='rain'){this.isRaining=true;this.humidity=92;}
+    else if(type==='heat'){this.isHeatwave=true;this.temperature=38;}
+    else if(type==='cold'){this.isCold=true;this.temperature=2;}
+  }
+
+  update(dt, clock) {
+    // Seasonal base temperature
+    const base=this._SBASE[clock.season];
+    const dv=Math.sin(Math.max(0,(clock.hour-5)/15*Math.PI))*7;
+    if(!this.isHeatwave&&!this.isCold)
+      this.temperature=lerp(this.temperature,base+dv,dt*0.08);
+
+    if(this._wxDuration>0){
+      this._wxTimer+=dt;
+      if(this._wxTimer>=this._wxDuration) this._clear();
+    }
+
+    if(this.isRaining){
+      this.rainIntensity=lerp(this.rainIntensity,1,dt*2);
+      this.humidity=lerp(this.humidity,95,dt*0.5);
+    } else {
+      this.rainIntensity=lerp(this.rainIntensity,0,dt*0.8);
+      this.humidity=lerp(this.humidity,55+(clock.season===1?-12:0),dt*0.04);
+    }
+  }
+
+  _clear() {
+    this._wxTimer=0;this._wxDuration=0;
+    this.isRaining=false;this.isHeatwave=false;this.isCold=false;
+  }
+
+  get name() {
+    if(this.isRaining)  return 'Rain';
+    if(this.isHeatwave) return 'Heatwave';
+    if(this.isCold)     return 'Cold Snap';
+    return 'Clear';
+  }
+  get icon() {
+    if(this.isRaining)  return '&#127783;';
+    if(this.isHeatwave) return '&#128293;';
+    if(this.isCold)     return '&#10052;';
+    return '&#9728;';
+  }
+}
+
+// ================================================================
+//  EVENT SYSTEM
+// ================================================================
+class EventSystem {
+  constructor(world) {
+    this.world   = world;
+    this.entries = [];
+    this._timer  = 0;
+    this._next   = randf(25,65);
+  }
+
+  log(msg, type='info') {
+    const cl=this.world.clock;
+    this.entries.unshift({ time:`D${cl.day} ${cl.timeStr}`, msg, type });
+    if(this.entries.length>40) this.entries.pop();
+  }
+
+  update(dt) {
+    this._timer+=dt;
+    if(this._timer<this._next) return;
+    this._timer=0; this._next=randf(30,85);
+    this._fire();
+  }
+
+  _fire() {
+    const events=[
+      {w:3,fn:()=>this._foodBloom()},
+      {w:2,fn:()=>this._predator()},
+      {w:2,fn:()=>this._rainstorm()},
+      {w:1,fn:()=>this._heatwave()},
+      {w:1,fn:()=>this._coldSnap()},
+      {w:2,fn:()=>this._tunnel()},
+      {w:1,fn:()=>this._disease()},
+      {w:2,fn:()=>this._foodCache()},
+      {w:1,fn:()=>this._rivalRaid()},
+      {w:1,fn:()=>this._birdStrike()},
+    ];
+    let r=events.reduce((s,e)=>s+e.w,0)*Math.random();
+    for(const ev of events){r-=ev.w;if(r<=0){ev.fn();return;}}
+  }
+
+  _foodBloom() {
+    const w=this.world;
+    if(w.foods.length>=C.MAX_FOOD-2) return;
+    const a=Math.random()*Math.PI*2,r=randf(12,42);
+    const types=['seed','fruit','insect','fungus'];
+    const t=types[randi(0,3)];
+    w.spawnFood(Math.cos(a)*r,Math.sin(a)*r,t,randf(35,85));
+    this.log(`A ${FOOD_DEF[t].name} appeared nearby!`,'good');
+  }
+
+  _predator() {
+    const w=this.world;
+    if(w.threats.length>=C.MAX_THREATS-1) return;
+    const a=Math.random()*Math.PI*2,r=randf(28,C.HALF-5);
+    w.spawnThreat(Math.cos(a)*r,Math.sin(a)*r,'spider');
+    this.log('A spider has been spotted near the colony!','alert');
+  }
+
+  _rainstorm() {
+    const w=this.world;
+    w.env.triggerWeather('rain',randf(22,55));
+    this.log('A rainstorm begins! Tunnels may flood.','warn');
+    if(!w.colony.upgrades.has('floodRes')){
+      const kill=Math.floor(w.colony.brood.length*0.12);
+      for(let i=0;i<kill;i++){
+        if(w.colony.brood.length)w.colony.brood.splice(randi(0,w.colony.brood.length-1),1);
+      }
+      if(kill>0) this.log(`Flooding destroyed ${kill} brood items!`,'alert');
+    }
+  }
+
+  _heatwave() {
+    this.world.env.triggerWeather('heat',randf(30,70));
+    this.log('Heatwave! Ants dehydrate and slow down.','warn');
+  }
+
+  _coldSnap() {
+    this.world.env.triggerWeather('cold',randf(22,50));
+    this.log('Cold snap! Brood development slows.','warn');
+  }
+
+  _tunnel() {
+    const loss=randf(5,22);
+    this.world.colony.foodStores=Math.max(0,this.world.colony.foodStores-loss);
+    this.log(`Tunnel collapse! ${Math.floor(loss)} food units lost.`,'warn');
+  }
+
+  _disease() {
+    if(this.world.colony.upgrades.has('wasteManage')) return;
+    const ants=this.world.colony.ants;
+    const kill=Math.floor(ants.length*0.08+0.5);
+    for(let i=0;i<kill;i++){
+      const idx=randi(0,ants.length-1);
+      if(ants[idx]&&ants[idx].caste!=='queen')ants[idx].health=0;
+    }
+    if(kill>0)this.log(`Disease outbreak! ${kill} ants fell ill.`,'alert');
+  }
+
+  _foodCache() {
+    const w=this.world;
+    if(w.foods.length>=C.MAX_FOOD-1) return;
+    const a=Math.random()*Math.PI*2,r=randf(6,22);
+    w.spawnFood(Math.cos(a)*r,Math.sin(a)*r,'sugar',randf(22,55));
+    this.log('A sugar spill discovered near the nest!','good');
+  }
+
+  _rivalRaid() {
+    const w=this.world;
+    if(w.threats.length>=C.MAX_THREATS-3) return;
+    for(let i=0;i<3;i++){
+      const a=Math.random()*Math.PI*2,r=randf(18,38);
+      w.spawnThreat(Math.cos(a)*r,Math.sin(a)*r,'rival');
+    }
+    this.log('Rival ants are raiding the colony!','alert');
+    w.colony.evolutionPoints+=1; // surviving gives bonus
+  }
+
+  _birdStrike() {
+    const w=this.world;
+    if(w.threats.filter(t=>t.type==='bird').length>0) return;
+    const a=Math.random()*Math.PI*2;
+    w.spawnThreat(Math.cos(a)*C.HALF*0.7,Math.sin(a)*C.HALF*0.7,'bird');
+    this.log('A bird swoops overhead!','alert');
+  }
+}
+
+// ================================================================
+//  WORLD (top-level simulation container)
+// ================================================================
+class World {
+  constructor() {
+    this.clock     = new SimClock();
+    this.pheromones= new PheromoneField();
+    this.env       = new Env();
+    this.terrain   = null; // set by renderer
+    this.nest      = null; // set by renderer
+    this.colony    = null;
+    this.foods     = [];
+    this.threats   = [];
+    this.events    = null;
+    this.renderer  = null;
+    this._tick     = 0;
+  }
+
+  init() {
+    this.events=new EventSystem(this);
+    this.colony=new Colony(this);
+    this.colony.evolutionSystem=new EvolutionSystem(this.colony);
+    this.colony.init();
+
+    // Initial food sources
+    const types=['seed','fruit','insect','sugar','fungus'];
+    for(let i=0;i<5;i++){
+      const a=i/5*Math.PI*2+randf(0,0.3),r=randf(14,38);
+      this.spawnFood(Math.cos(a)*r,Math.sin(a)*r,types[i],randf(45,100));
+    }
+
+    this.events.log('Colony founded. The queen begins her reign.','good');
+    this.events.log('Scouts dispatched. Workers ready to forage.','info');
+  }
+
+  spawnFood(x, z, type, qty) {
+    if(this.foods.length>=C.MAX_FOOD||!this.terrain) return null;
+    const f=new FoodSource(x,z,type,qty,this.terrain);
+    this.foods.push(f);
+    this.renderer?.createFoodMesh(f);
+    return f;
+  }
+
+  spawnThreat(x, z, type) {
+    if(this.threats.length>=C.MAX_THREATS||!this.terrain) return null;
+    const t=new Threat(x,z,type,this.terrain);
+    this.threats.push(t);
+    this.renderer?.createThreatMesh(t);
+    return t;
+  }
+
+  update(dt) {
+    this._tick++;
+
+    this.clock.advance(dt);
+    this.env.update(dt,this.clock);
+    this.pheromones.update(dt);
+
+    // Foods
+    for(let i=this.foods.length-1;i>=0;i--){
+      this.foods[i].update(dt,this.colony);
+      if(!this.foods[i].alive){
+        this.renderer?.removeFoodMesh(this.foods[i]);
+        this.foods.splice(i,1);
+      }
+    }
+
+    // Threats
+    for(let i=this.threats.length-1;i>=0;i--){
+      const t=this.threats[i];
+      t.update(dt,this.colony.ants,this.colony,this.terrain);
+      if(!t.alive){
+        this.renderer?.removeThreatMesh(t);
+        if(t.health<=0) this.colony.onThreatKilled(t);
+        this.threats.splice(i,1);
+      }
+    }
+
+    // Colony
+    this.colony.update(dt);
+
+    // Random events
+    this.events.update(dt);
+
+    // Replenish food if scarce
+    if(this.foods.length<2&&Math.random()<0.015){
+      const a=Math.random()*Math.PI*2,r=randf(15,48);
+      const ts=['seed','fungus','fruit'];
+      this.spawnFood(Math.cos(a)*r,Math.sin(a)*r,ts[randi(0,2)],randf(30,70));
+    }
+  }
+}
+
+// ================================================================
+//  EVOLUTION SYSTEM
+// ================================================================
+class EvolutionSystem {
+  constructor(colony) { this.colony=colony; }
+
+  canAfford(key) {
+    for(const cat of Object.values(EVO_TREE)){
+      if(cat.upgrades[key]) return this.colony.evolutionPoints>=cat.upgrades[key].cost;
+    }
+    return false;
+  }
+  meetsReqs(key) {
+    for(const cat of Object.values(EVO_TREE)){
+      if(cat.upgrades[key]) return cat.upgrades[key].req.every(r=>this.colony.upgrades.has(r));
+    }
+    return false;
+  }
+  isOwned(key) { return this.colony.upgrades.has(key); }
+
+  purchase(key) {
+    if(this.isOwned(key)||!this.canAfford(key)||!this.meetsReqs(key)) return false;
+    for(const cat of Object.values(EVO_TREE)){
+      if(cat.upgrades[key]){
+        this.colony.evolutionPoints-=cat.upgrades[key].cost;
+        this.colony.upgrades.add(key);
+        this._applyEffect(key);
+        this.colony.world.events.log(`Evolution acquired: ${cat.upgrades[key].name}!`,'good');
+        return true;
+      }
+    }
+    return false;
+  }
+
+  _applyEffect(key) {
+    switch(key){
+      case 'pheroMemory':
+        this.colony.world.pheromones.decayPerSec.food*=0.5;
+        this.colony.world.pheromones.decayPerSec.home*=0.5;
+        break;
+      // Most effects are inline in ant/colony update methods
+    }
+  }
+}
+
+// ================================================================
+//  3D ANT MESH CREATION
+// ================================================================
+function createAntMesh(caste) {
+  const g = new THREE.Group();
+  const cd = CASTE_DEF[caste];
+  const sz = cd.sz;
+  const mat = new THREE.MeshLambertMaterial({ color:cd.color });
+  const legMat = new THREE.MeshLambertMaterial({ color:Math.max(0,cd.color-0x151005) });
+
+  // Head
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.09*sz,7,5),mat);
+  head.position.x = 0.22*sz;
+  g.add(head); // index 0
+
+  // Thorax
+  const thorax = new THREE.Mesh(new THREE.SphereGeometry(0.11*sz,7,5),mat);
+  g.add(thorax); // index 1
+
+  // Abdomen (elongated)
+  const abd = new THREE.Mesh(new THREE.SphereGeometry(0.135*sz,8,6),mat);
+  abd.scale.set(1.3,0.9,1.55);
+  abd.position.x = -0.27*sz;
+  g.add(abd); // index 2
+
+  // 6 Legs (indices 3-8)
+  const legPositions=[
+    {xo:0.10,side:-1,ti: 0.28},{xo:0.10,side: 1,ti:-0.28},
+    {xo:0.00,side:-1,ti: 0   },{xo:0.00,side: 1,ti: 0   },
+    {xo:-0.10,side:-1,ti:-0.25},{xo:-0.10,side: 1,ti: 0.25},
+  ];
+  for(let li=0;li<6;li++){
+    const lp=legPositions[li];
+    const legGeo=new THREE.CylinderGeometry(0.013*sz,0.008*sz,0.3*sz,4);
+    const leg=new THREE.Mesh(legGeo,legMat);
+    leg.position.set(lp.xo*sz, -0.04*sz, lp.side*0.09*sz);
+    const baseTilt=lp.side>0?-0.65:0.65;
+    leg.rotation.z=baseTilt;
+    leg.rotation.x=lp.ti;
+    leg.userData.baseTilt=baseTilt;
+    leg.userData.li=li;
+    g.add(leg);
+  }
+
+  // 2 Antennae (indices 9-10)
+  const antMat=new THREE.MeshLambertMaterial({color:0x100804});
+  for(let s of [-1,1]){
+    const antGeo=new THREE.CylinderGeometry(0.006*sz,0.003*sz,0.25*sz,3);
+    const ant=new THREE.Mesh(antGeo,antMat);
+    ant.position.set(0.3*sz,0.07*sz,s*0.04*sz);
+    ant.rotation.z=-0.42;ant.rotation.y=s*0.35;
+    g.add(ant);
+  }
+
+  // Carrying indicator (index 11)
+  const carry=new THREE.Mesh(
+    new THREE.SphereGeometry(0.07*sz,5,4),
+    new THREE.MeshBasicMaterial({color:0xffe050})
+  );
+  carry.position.set(-0.15*sz,0.22*sz,0);
+  carry.visible=false;
+  g.add(carry);
+
+  g.userData.caste=caste;
+  return g;
+}
+
+function animateAntLegs(group, phase) {
+  // Legs at children indices 3-8; tripod gait
+  const TRIPOD_A=[0,3,4], TRIPOD_B=[1,2,5];
+  for(let li=0;li<6;li++){
+    const leg=group.children[3+li];
+    if(!leg) continue;
+    const gp=TRIPOD_A.includes(li)?0:Math.PI;
+    leg.rotation.z=leg.userData.baseTilt+Math.sin(phase+gp)*0.32;
+  }
+  // Tiny antennae wiggle
+  for(let ai=0;ai<2;ai++){
+    const ant=group.children[9+ai];
+    if(ant) ant.rotation.z=-0.42+Math.sin(phase*0.3+ai*Math.PI)*0.08;
+  }
+}
+
+// ================================================================
+//  CAMERA ORBIT CONTROLS (no external deps)
+// ================================================================
+class OrbitControls {
+  constructor(camera, domEl) {
+    this.cam    = camera;
+    this.el     = domEl;
+    this.target = new THREE.Vector3(0,2,0);
+    this.theta  = -0.35;
+    this.phi    = Math.PI/3.2;
+    this.radius = 85;
+    this._lmb=false;this._rmb=false;this._mmb=false;
+    this._mx=0;this._my=0;
+
+    domEl.addEventListener('mousedown',e=>{
+      this._lmb=e.button===0;this._rmb=e.button===2;this._mmb=e.button===1;
+      this._mx=e.clientX;this._my=e.clientY;
+    });
+    domEl.addEventListener('mousemove',e=>{
+      const dx=e.clientX-this._mx,dy=e.clientY-this._my;
+      this._mx=e.clientX;this._my=e.clientY;
+      if(this._lmb){
+        this.theta-=dx*0.004;
+        this.phi=clamp(this.phi+dy*0.004,0.06,Math.PI*0.86);
+      } else if(this._rmb||this._mmb){
+        const spd=this.radius*0.0008;
+        const right=new THREE.Vector3();
+        right.crossVectors(
+          new THREE.Vector3().subVectors(this.cam.position,this.target).normalize(),
+          new THREE.Vector3(0,1,0)
+        ).normalize();
+        this.target.addScaledVector(right,-dx*spd);
+        this.target.y+=dy*spd;
+      }
+    });
+    const up=()=>{this._lmb=this._rmb=this._mmb=false;};
+    domEl.addEventListener('mouseup',up);
+    domEl.addEventListener('mouseleave',up);
+    domEl.addEventListener('wheel',e=>{
+      this.radius=clamp(this.radius*(1+e.deltaY*0.0008),6,220);
+      e.preventDefault();
+    },{passive:false});
+    domEl.addEventListener('contextmenu',e=>e.preventDefault());
+    this.update();
+  }
+  update() {
+    const sp=Math.sin(this.phi);
+    this.cam.position.set(
+      this.target.x+this.radius*sp*Math.cos(this.theta),
+      this.target.y+this.radius*Math.cos(this.phi),
+      this.target.z+this.radius*sp*Math.sin(this.theta)
+    );
+    this.cam.lookAt(this.target);
+  }
+}
+
+// ================================================================
+//  PHEROMONE OVERLAY
+// ================================================================
+class PheromoneOverlay {
+  constructor(scene, terrain) {
+    this.res=80;
+    this.canvas=document.createElement('canvas');
+    this.canvas.width=this.canvas.height=this.res;
+    this.ctx=this.canvas.getContext('2d');
+    this.tex=new THREE.CanvasTexture(this.canvas);
+    this.active={food:false,danger:false,home:false,explore:false};
+
+    // Build terrain-conforming plane
+    const segs=this.res-1;
+    const geo=new THREE.PlaneGeometry(C.WORLD,C.WORLD,segs,segs);
+    geo.rotateX(-Math.PI/2);
+    const pos=geo.attributes.position;
+    for(let i=0;i<pos.count;i++){
+      pos.setY(i,(terrain?.getHeight(pos.getX(i),pos.getZ(i))||0)+0.22);
+    }
+    pos.needsUpdate=true;
+    geo.computeVertexNormals();
+
+    this.mesh=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({
+      map:this.tex,transparent:true,depthWrite:false,
+      blending:THREE.AdditiveBlending,opacity:0.85,
+    }));
+    this.mesh.renderOrder=1;
+    this.mesh.visible=false;
+    scene.add(this.mesh);
+    this._ft=0;
+  }
+
+  update(pf, active) {
+    this._ft++;
+    if(this._ft<3) return; // throttle to every 3 frames
+    this._ft=0;
+
+    const anyActive=Object.values(active).some(Boolean);
+    this.mesh.visible=anyActive;
+    if(!anyActive) return;
+
+    const ctx=this.ctx,res=this.res,gs=pf.size;
+    const id=ctx.createImageData(res,res),d=id.data;
+    const cols={food:[80,255,50],danger:[255,50,20],home:[40,110,255],explore:[255,220,30]};
+
+    for(let py=0;py<res;py++) for(let px=0;px<res;px++){
+      const gx=Math.floor(px*gs/res), gz=Math.floor(py*gs/res);
+      const idx=gz*gs+gx;
+      let r=0,g=0,b=0,a=0;
+      for(const [type,[cr,cg,cb]] of Object.entries(cols)){
+        if(!active[type]) continue;
+        const v=Math.min(1,pf.grids[type][idx]*4.5);
+        if(v<0.02) continue;
+        r=Math.min(255,r+cr*v*0.72);
+        g=Math.min(255,g+cg*v*0.72);
+        b=Math.min(255,b+cb*v*0.72);
+        a=Math.min(210,a+v*155);
+      }
+      const pi=(py*res+px)*4;
+      d[pi]=r;d[pi+1]=g;d[pi+2]=b;d[pi+3]=a;
+    }
+    ctx.putImageData(id,0,0);
+    this.tex.needsUpdate=true;
+  }
+}
+
+// ================================================================
+//  RENDERER 3D
+// ================================================================
+class Renderer3D {
+  constructor(world) {
+    this.world    = world;
+    world.renderer= this;
+    this.scene    = null;
+    this.cam      = null;
+    this.renderer = null;
+    this.orbit    = null;
+    this.antPool  = [];
+    this.foodMeshes   = new Map();
+    this.threatMeshes = new Map();
+    this.underground  = false;
+    this.underGroup   = null;
+    this.broodGroup   = null;
+    this.queenMesh    = null;
+    this.pheroOverlay = null;
+    this.pheroActive  = {food:false,danger:false,home:false,explore:false};
+    this.raycaster    = new THREE.Raycaster();
+    this.mouse        = new THREE.Vector2();
+    this._rainPos     = null;
+    this._rainPts     = null;
+    this._stars       = null;
+    this._sunLight    = null;
+    this._moonLight   = null;
+    this._ambient     = null;
+    this._nestRing    = null;
+  }
+
+  init() {
+    // Scene
+    this.scene=new THREE.Scene();
+    this.scene.background=new THREE.Color(0x87ceeb);
+    this.scene.fog=new THREE.Fog(0x87ceeb,75,220);
+
+    // Camera
+    this.cam=new THREE.PerspectiveCamera(60,window.innerWidth/window.innerHeight,0.1,500);
+
+    // Renderer
+    this.renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5));
+    this.renderer.setSize(window.innerWidth,window.innerHeight);
+    this.renderer.shadowMap.enabled=true;
+    this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+    document.getElementById('viewport').appendChild(this.renderer.domElement);
+
+    // Orbit
+    this.orbit=new OrbitControls(this.cam,this.renderer.domElement);
+
+    // Lighting
+    this._sunLight=new THREE.DirectionalLight(0xfff5d8,1.3);
+    this._sunLight.castShadow=true;
+    const sc=this._sunLight.shadow.camera;
+    sc.near=0.5;sc.far=300;sc.left=sc.bottom=-70;sc.right=sc.top=70;
+    this._sunLight.shadow.mapSize.set(1024,1024);
+    this.scene.add(this._sunLight);
+
+    this._ambient=new THREE.AmbientLight(0x404060,0.45);
+    this.scene.add(this._ambient);
+
+    this._moonLight=new THREE.DirectionalLight(0x8090b0,0.32);
+    this._moonLight.position.set(-60,50,40);
+    this._moonLight.visible=false;
+    this.scene.add(this._moonLight);
+
+    // Terrain
+    this.world.terrain=new Terrain(this.scene);
+
+    // Nest entrance ring
+    const ey=this.world.terrain.getHeight(0,0)+0.18;
+    const ringGeo=new THREE.TorusGeometry(1.85,0.2,7,16);
+    const ringMat=new THREE.MeshLambertMaterial({color:0x281208});
+    this._nestRing=new THREE.Mesh(ringGeo,ringMat);
+    this._nestRing.rotation.x=-Math.PI/2;
+    this._nestRing.position.set(0,ey,0);
+    this.scene.add(this._nestRing);
+
+    // Pheromone overlay
+    this.pheroOverlay=new PheromoneOverlay(this.scene,this.world.terrain);
+
+    // Underground group
+    this._buildUnderground();
+
+    // Ant pool
+    this._buildAntPool();
+
+    // Queen mesh
+    this.queenMesh=createAntMesh('queen');
+    this.queenMesh.visible=false;
+    this.scene.add(this.queenMesh);
+
+    // Rain particles
+    this._buildRain();
+
+    // Stars
+    this._buildStars();
+
+    // Rocks/detail on terrain
+    this._buildTerrainDetails();
+
+    // Handle resize
+    window.addEventListener('resize',()=>{
+      this.cam.aspect=window.innerWidth/window.innerHeight;
+      this.cam.updateProjectionMatrix();
+      this.renderer.setSize(window.innerWidth,window.innerHeight);
+    });
+
+    // World nest reference
+    this.world.nest={
+      expand:(lvl)=>this._expandUnderground(lvl),
+    };
+  }
+
+  _buildUnderground() {
+    this.underGroup=new THREE.Group();
+    this.underGroup.visible=false;
+    this.scene.add(this.underGroup);
+
+    const chambers=[
+      {name:'Queen Chamber',   x:-4,  y:-8,   z:0,   r:3.5, c:0x8a4a15},
+      {name:'Brood Chamber A', x:2,   y:-7,   z:2.5, r:2.5, c:0x7a3a10},
+      {name:'Brood Chamber B', x:-1,  y:-10.5,z:-2.5,r:2.0, c:0x6a2e0e},
+      {name:'Food Storage',    x:3.5, y:-6,   z:-1.5,r:2.0, c:0x705020},
+      {name:'Waste Chamber',   x:-5,  y:-6,   z:2,   r:1.5, c:0x4a250a},
+      {name:'Entry Shaft',     x:0,   y:-3,   z:0,   r:1.0, c:0x4a2008},
+    ];
+    this._chambers=chambers;
+
+    for(const cd of chambers){
+      const geo=new THREE.SphereGeometry(cd.r,11,8);
+      const mat=new THREE.MeshLambertMaterial({color:cd.c,transparent:true,opacity:0.88,side:THREE.BackSide});
+      const m=new THREE.Mesh(geo,mat);
+      m.position.set(cd.x,cd.y,cd.z);
+      m.userData={name:cd.name};
+      this.underGroup.add(m);
+      const light=new THREE.PointLight(0xc07828,0.85,cd.r*4.5);
+      light.position.set(cd.x,cd.y,cd.z);
+      this.underGroup.add(light);
+    }
+
+    // Tunnels
+    const tunnels=[
+      [[0,-0.5,0],[0,-3,0]],
+      [[0,-3,0],[-4,-8,0]],
+      [[0,-3,0],[2,-7,2.5]],
+      [[-4,-8,0],[-1,-10.5,-2.5]],
+      [[0,-3,0],[3.5,-6,-1.5]],
+      [[-4,-8,0],[-5,-6,2]],
+    ];
+    for(const [fs,ts] of tunnels){
+      const a=new THREE.Vector3(...fs), b=new THREE.Vector3(...ts);
+      const len=a.distanceTo(b), mid=a.clone().add(b).multiplyScalar(0.5);
+      const dir=b.clone().sub(a).normalize();
+      const geo=new THREE.CylinderGeometry(0.5,0.5,len,8);
+      const mat=new THREE.MeshLambertMaterial({color:0x381a07,transparent:true,opacity:0.92});
+      const m=new THREE.Mesh(geo,mat);
+      m.position.copy(mid);
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);
+      this.underGroup.add(m);
+    }
+
+    // Soil backdrop
+    const sGeo=new THREE.BoxGeometry(C.WORLD*0.55,26,C.WORLD*0.55);
+    const sMat=new THREE.MeshLambertMaterial({color:0x220e05,transparent:true,opacity:0.42,side:THREE.BackSide});
+    const soil=new THREE.Mesh(sGeo,sMat);
+    soil.position.set(0,-12,0);
+    this.underGroup.add(soil);
+
+    // Brood group (updated each frame in underground mode)
+    this.broodGroup=new THREE.Group();
+    this.underGroup.add(this.broodGroup);
+  }
+
+  _expandUnderground(level) {
+    const exps=[
+      {x:5,   y:-9,   z:3,   r:2.0, c:0x6a3010},
+      {x:-6,  y:-11.5,z:-3,  r:2.5, c:0x7a3a10},
+      {x:1.5, y:-13.5,z:0.5, r:3.0, c:0x8a4010},
+    ];
+    const e=exps[level-1];
+    if(!e) return;
+    const geo=new THREE.SphereGeometry(e.r,11,8);
+    const mat=new THREE.MeshLambertMaterial({color:e.c,transparent:true,opacity:0.88,side:THREE.BackSide});
+    const m=new THREE.Mesh(geo,mat);
+    m.position.set(e.x,e.y,e.z);
+    this.underGroup.add(m);
+    const light=new THREE.PointLight(0xc07828,0.85,e.r*4.5);
+    light.position.set(e.x,e.y,e.z);
+    this.underGroup.add(light);
+  }
+
+  _buildAntPool() {
+    this.antPool=[];
+    for(let i=0;i<C.MAX_RENDER;i++){
+      const mesh=createAntMesh('worker');
+      mesh.visible=false;
+      mesh.castShadow=true;
+      this.scene.add(mesh);
+      this.antPool.push({mesh,antId:-1,caste:'worker'});
+    }
+  }
+
+  _buildRain() {
+    const N=900;
+    const pos=new Float32Array(N*3);
+    for(let i=0;i<N;i++){pos[i*3]=randf(-C.HALF,C.HALF);pos[i*3+1]=randf(0,28);pos[i*3+2]=randf(-C.HALF,C.HALF);}
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    const mat=new THREE.PointsMaterial({color:0x8898c8,size:0.15,transparent:true,opacity:0.55});
+    this._rainPts=new THREE.Points(geo,mat);
+    this._rainPts.visible=false;
+    this.scene.add(this._rainPts);
+    this._rainPos=pos;
+  }
+
+  _buildStars() {
+    const N=700;
+    const pos=new Float32Array(N*3);
+    for(let i=0;i<N;i++){
+      const th=Math.random()*Math.PI*2,ph=Math.acos(2*Math.random()-1),r=185;
+      pos[i*3]=r*Math.sin(ph)*Math.cos(th);
+      pos[i*3+1]=Math.abs(r*Math.cos(ph));
+      pos[i*3+2]=r*Math.sin(ph)*Math.sin(th);
+    }
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    const mat=new THREE.PointsMaterial({color:0xffffff,size:0.3,transparent:true,opacity:0});
+    this._stars=new THREE.Points(geo,mat);
+    this.scene.add(this._stars);
+  }
+
+  _buildTerrainDetails() {
+    // Scatter small rocks
+    const rockMat=new THREE.MeshLambertMaterial({color:0x6a5a4a});
+    for(let i=0;i<25;i++){
+      const x=randf(-C.HALF+5,C.HALF-5),z=randf(-C.HALF+5,C.HALF-5);
+      const d=dist2d(x,z,0,0);
+      if(d<8) continue;
+      const s=randf(0.15,0.6);
+      const geo=new THREE.DodecahedronGeometry(s,0);
+      const m=new THREE.Mesh(geo,rockMat);
+      m.position.set(x,this.world.terrain.getHeight(x,z)+s*0.4,z);
+      m.rotation.y=Math.random()*Math.PI*2;
+      m.castShadow=true;
+      this.scene.add(m);
+    }
+    // Some bushes/plants
+    const plantMat=new THREE.MeshLambertMaterial({color:0x2a5518});
+    for(let i=0;i<20;i++){
+      const x=randf(-C.HALF+5,C.HALF-5),z=randf(-C.HALF+5,C.HALF-5);
+      if(dist2d(x,z,0,0)<10) continue;
+      const h=randf(0.4,1.2);
+      const geo=new THREE.SphereGeometry(h*0.7,6,5);
+      const m=new THREE.Mesh(geo,plantMat);
+      m.position.set(x,this.world.terrain.getHeight(x,z)+h*0.4,z);
+      m.castShadow=true;
+      this.scene.add(m);
+    }
+  }
+
+  createFoodMesh(food) {
+    const fd=FOOD_DEF[food.type];
+    const geo=new THREE.SphereGeometry(fd.r*0.55,8,6);
+    const mat=new THREE.MeshLambertMaterial({color:fd.color});
+    const m=new THREE.Mesh(geo,mat);
+    m.position.set(food.x,food.y+fd.r*0.5,food.z);
+    m.castShadow=true;
+    m.userData={type:'food',obj:food};
+    this.scene.add(m);
+    food.mesh=m;
+    this.foodMeshes.set(food.id,m);
+  }
+
+  removeFoodMesh(food) {
+    if(food.mesh){this.scene.remove(food.mesh);food.mesh.geometry.dispose();food.mesh.material.dispose();food.mesh=null;}
+    this.foodMeshes.delete(food.id);
+  }
+
+  createThreatMesh(threat) {
+    const td=THREAT_DEF[threat.type];
+    let m;
+
+    if(threat.type==='bird'){
+      const geo=new THREE.CircleGeometry(3.2,10);
+      const mat=new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.38,side:THREE.DoubleSide});
+      m=new THREE.Mesh(geo,mat);
+      m.rotation.x=-Math.PI/2;
+    } else if(threat.type==='spider'){
+      const g=new THREE.Group();
+      const bodyMat=new THREE.MeshLambertMaterial({color:td.color});
+      const body=new THREE.Mesh(new THREE.SphereGeometry(0.48*td.sz,8,6),bodyMat);
+      g.add(body);
+      const abd2=new THREE.Mesh(new THREE.SphereGeometry(0.68*td.sz,8,6),bodyMat);
+      abd2.position.x=-0.65*td.sz;abd2.scale.set(1.1,0.9,1.3);
+      g.add(abd2);
+      const lm=new THREE.MeshLambertMaterial({color:0x1a0800});
+      for(let i=0;i<8;i++){
+        const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.02,0.95*td.sz,4),lm);
+        const a=(i/8)*Math.PI*2;
+        leg.position.set(Math.cos(a)*0.38*td.sz,0,Math.sin(a)*0.38*td.sz);
+        leg.rotation.z=Math.PI/4*1.2;leg.rotation.y=a;
+        g.add(leg);
+      }
+      m=g;
+    } else if(threat.type==='beetle'){
+      const g=new THREE.Group();
+      const shellGeo=new THREE.SphereGeometry(0.82,9,7);
+      shellGeo.scale(1.3,0.68,1.0);
+      const shell=new THREE.Mesh(shellGeo,new THREE.MeshLambertMaterial({color:td.color}));
+      g.add(shell);
+      const am=new THREE.MeshLambertMaterial({color:0x0a0a0a});
+      for(const s of [-1,1]){
+        const ant=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.01,1.1,4),am);
+        ant.position.set(0.7,0.3,s*0.28);ant.rotation.z=-0.48;
+        g.add(ant);
+      }
+      m=g;
+    } else {
+      // Rival ant
+      m=createAntMesh('worker');
+      m.traverse(c=>{if(c.isMesh)c.material=new THREE.MeshLambertMaterial({color:0x880f0f});});
+    }
+
+    m.position.set(threat.x,threat.y+0.12,threat.z);
+    m.userData={type:'threat',obj:threat};
+    this.scene.add(m);
+    threat.mesh=m;
+    this.threatMeshes.set(threat.id,m);
+  }
+
+  removeThreatMesh(threat) {
+    if(threat.mesh){this.scene.remove(threat.mesh);threat.mesh=null;}
+    this.threatMeshes.delete(threat.id);
+  }
+
+  // ---- Update ----
+  update(realDt) {
+    this.orbit.update();
+
+    const cl=this.world.clock, env=this.world.env;
+
+    // Lighting
+    this._updateLighting(cl,env);
+
+    // Ant meshes
+    this._updateAnts();
+
+    // Food meshes
+    for(const food of this.world.foods){
+      if(!food.mesh) continue;
+      const sc=Math.max(0.08,food.pct);
+      food.mesh.scale.setScalar(sc);
+      food.mesh.position.y=food.y+FOOD_DEF[food.type].r*0.5*sc;
+    }
+
+    // Threat meshes
+    for(const t of this.world.threats){
+      if(!t.mesh||!t.alive) continue;
+      t.mesh.position.set(t.x,t.y+0.12,t.z);
+      if(t.type!=='bird') t.mesh.rotation.y=-t.heading;
+    }
+
+    // Rain
+    if(env.isRaining){
+      this._rainPts.visible=true;
+      this._rainPts.material.opacity=Math.min(0.65,env.rainIntensity*0.65);
+      const p=this._rainPos;
+      for(let i=0;i<p.length/3;i++){
+        p[i*3+1]-=realDt*18;
+        if(p[i*3+1]<0){p[i*3]=randf(-C.HALF,C.HALF);p[i*3+1]=28;p[i*3+2]=randf(-C.HALF,C.HALF);}
+      }
+      this._rainPts.geometry.attributes.position.needsUpdate=true;
+    } else {
+      this._rainPts.visible=false;
+    }
+
+    // Pheromone overlay
+    this.pheroOverlay.update(this.world.pheromones, this.pheroActive);
+
+    // Underground brood
+    if(this.underground) this._updateBrood();
+
+    this.renderer.render(this.scene,this.cam);
+  }
+
+  _updateLighting(cl, env) {
+    const h=cl.hour;
+    const isDay=cl.isDay;
+    const sunH=Math.max(0,Math.sin(Math.max(0,(h-5.5)/14*Math.PI)));
+
+    this._sunLight.intensity=isDay?sunH*1.5:0;
+    this._sunLight.position.set(
+      Math.cos((h-6)/12*Math.PI)*80,
+      Math.sin(Math.max(0,(h-5.5)/13*Math.PI))*80,
+      20
+    );
+    this._moonLight.visible=!isDay;
+    this._moonLight.intensity=!isDay?0.35:0;
+
+    let sky;
+    if(h<5||h>=21)       sky=new THREE.Color(0x040818);
+    else if(h<7)         sky=new THREE.Color().lerpColors(new THREE.Color(0x040818),new THREE.Color(0xf07038),(h-5)/2);
+    else if(h<9)         sky=new THREE.Color().lerpColors(new THREE.Color(0xf07038),new THREE.Color(0x87ceeb),(h-7)/2);
+    else if(h<18)        sky=new THREE.Color(0x87ceeb);
+    else if(h<20)        sky=new THREE.Color().lerpColors(new THREE.Color(0x87ceeb),new THREE.Color(0xee5020),(h-18)/2);
+    else                 sky=new THREE.Color().lerpColors(new THREE.Color(0xee5020),new THREE.Color(0x040818),(h-20)/1);
+
+    if(env.isRaining)  sky.lerp(new THREE.Color(0x4a5570),0.5);
+    if(env.isHeatwave) sky.lerp(new THREE.Color(0xd07828),0.28);
+
+    this.scene.background=sky;
+    this.scene.fog.color=sky;
+
+    const ambI=isDay?0.38+sunH*0.22:0.07;
+    this._ambient.intensity=ambI;
+    const ambC=isDay?0x404060:0x101830;
+    this._ambient.color.set(ambC);
+
+    this._stars.material.opacity=isDay?0:Math.min(0.82,(h>20?h-20:24-h+1)/2);
+  }
+
+  _updateAnts() {
+    const ants=this.world.colony.ants;
+    const pool=this.antPool;
+    const camPos=this.cam.position;
+
+    // Surface ants sorted by camera distance
+    const surf=ants.filter(a=>a.alive&&!a.underground);
+    surf.sort((a,b)=>
+      Math.hypot(a.x-camPos.x,a.z-camPos.z)-Math.hypot(b.x-camPos.x,b.z-camPos.z)
+    );
+
+    // Underground ants shown if in underground mode
+    const ugnd=this.underground?ants.filter(a=>a.alive&&a.underground):[];
+
+    const combined=[...surf.slice(0,Math.min(surf.length,pool.length-ugnd.length)),
+                    ...ugnd.slice(0,pool.length-surf.length)];
+    const vis=combined.slice(0,pool.length);
+
+    pool.forEach(p=>{p.mesh.visible=false;p.antId=-1;});
+
+    for(let i=0;i<vis.length;i++){
+      const ant=vis[i], slot=pool[i];
+      slot.antId=ant.id;
+
+      // Swap mesh if caste changed (or first assignment)
+      if(slot.caste!==ant.caste){
+        // Update colour by traversing
+        const nc=CASTE_DEF[ant.caste].color;
+        slot.mesh.children.forEach((c,ci)=>{
+          if(c.isMesh&&ci<9){
+            if(!c.userData.hasOwnProperty('li'))
+              c.material.color.set(nc);
+          }
+        });
+        slot.caste=ant.caste;
+      }
+
+      slot.mesh.visible=true;
+      if(ant.underground){
+        const a=(ant.id*1.618*Math.PI*2)%(Math.PI*2);
+        const r=1+(ant.id%5)*0.42;
+        const depth=-5.5-(ant.id%4)*1.3;
+        slot.mesh.position.set(Math.cos(a)*r,depth,Math.sin(a)*r);
+      } else {
+        slot.mesh.position.set(ant.x,ant.y,ant.z);
+      }
+      slot.mesh.rotation.y=-ant.heading;
+
+      animateAntLegs(slot.mesh,ant.legPhase);
+
+      // Carry indicator
+      const ci=slot.mesh.children[11];
+      if(ci) ci.visible=!!ant.carrying;
+    }
+
+    // Queen mesh in underground mode
+    const q=this.world.colony.queen;
+    if(q&&q.alive&&this.underground){
+      this.queenMesh.visible=true;
+      this.queenMesh.position.set(-4,-7.5,0);
+      this.queenMesh.rotation.y+=0.01;
+      animateAntLegs(this.queenMesh,performance.now()*0.001);
+    } else if(!this.underground){
+      this.queenMesh.visible=false;
+    }
+  }
+
+  _updateBrood() {
+    while(this.broodGroup.children.length)
+      this.broodGroup.remove(this.broodGroup.children[0]);
+
+    const brood=this.world.colony.brood;
+    const maxVis=28;
+    const cols={egg:0xf0f0e0,larva:0xcdc058,pupa:0xc07830};
+    const szs={egg:0.12,larva:0.17,pupa:0.14};
+    const bChambers=[
+      {x:2,y:-7,z:2.5},{x:-1,y:-10.5,z:-2.5}
+    ];
+
+    const shown=Math.min(brood.length,maxVis);
+    for(let i=0;i<shown;i++){
+      const b=brood[i];
+      const ch=bChambers[i%2];
+      const a=(i/shown)*Math.PI*2;
+      const r=0.45+(i%4)*0.32;
+      const geo=new THREE.SphereGeometry(szs[b.type],5,4);
+      const mat=new THREE.MeshLambertMaterial({color:cols[b.type]});
+      const m=new THREE.Mesh(geo,mat);
+      m.position.set(ch.x+Math.cos(a)*r,ch.y,ch.z+Math.sin(a)*r);
+      this.broodGroup.add(m);
+    }
+  }
+
+  toggleUnderground(active) {
+    this.underground=active;
+    this.underGroup.visible=active;
+    if(active){
+      this.world.terrain.mat.transparent=true;
+      this.world.terrain.mat.opacity=0.18;
+      this.orbit.phi=Math.PI*0.42;
+      this.orbit.radius=55;
+      this.orbit.target.set(0,-4,0);
+    } else {
+      this.world.terrain.mat.transparent=false;
+      this.world.terrain.mat.opacity=1;
+      this.orbit.target.set(0,2,0);
+    }
+  }
+
+  togglePhero(type) {
+    this.pheroActive[type]=!this.pheroActive[type];
+    this.pheroOverlay.active[type]=this.pheroActive[type];
+    return this.pheroActive[type];
+  }
+
+  raycast(cx, cy) {
+    this.mouse.set((cx/window.innerWidth)*2-1,-(cy/window.innerHeight)*2+1);
+    this.raycaster.setFromCamera(this.mouse,this.cam);
+
+    // Ants
+    for(const slot of this.antPool){
+      if(!slot.mesh.visible||slot.antId<0) continue;
+      const hits=this.raycaster.intersectObject(slot.mesh,true);
+      if(hits.length){
+        const ant=this.world.colony.ants.find(a=>a.id===slot.antId);
+        if(ant) return {type:'ant',obj:ant};
+      }
+    }
+    // Food
+    for(const food of this.world.foods){
+      if(!food.mesh) continue;
+      const hits=this.raycaster.intersectObject(food.mesh);
+      if(hits.length) return {type:'food',obj:food};
+    }
+    // Threats
+    for(const t of this.world.threats){
+      if(!t.mesh||!t.alive) continue;
+      const hits=this.raycaster.intersectObject(t.mesh,true);
+      if(hits.length) return {type:'threat',obj:t};
+    }
+    // Terrain
+    if(this.world.terrain){
+      const hits=this.raycaster.intersectObject(this.world.terrain.mesh);
+      if(hits.length) return {type:'terrain',point:hits[0].point};
+    }
+    return null;
+  }
+}
+
+// ================================================================
+//  UI
+// ================================================================
+class UI {
+  constructor(world, r3d) {
+    this.world = world;
+    this.r3d   = r3d;
+    this.sel   = null;
+    this.mmCtx = null;
+    this.mmActive = false;
+    this._evHash  = '';
+
+    const mm=document.getElementById('mmcanvas');
+    if(mm) this.mmCtx=mm.getContext('2d');
+
+    this._buildEvoContent();
+  }
+
+  _buildEvoContent() {
+    const c=document.getElementById('evo-content');
+    if(!c) return;
+    let html='';
+    for(const [,cat] of Object.entries(EVO_TREE)){
+      html+=`<div class="ec"><div class="ect">${cat.title}</div>`;
+      for(const [key,upg] of Object.entries(cat.upgrades)){
+        const rstr=upg.req.length?` [Req: ${upg.req.join(', ')}]`:'';
+        html+=`<div class="ei" id="ei-${key}" data-key="${key}" onclick="app.buyEvo('${key}')">
+          <span>${upg.name}</span><span class="eicost">${upg.cost}⚗</span>
+          <div class="eidesc">${upg.desc}${rstr}</div></div>`;
+      }
+      html+='</div>';
+    }
+    c.innerHTML=html;
+  }
+
+  update() {
+    const col=this.world.colony, cl=this.world.clock, env=this.world.env;
+    const pop=col.getAdultPop();
+
+    // Stats
+    this._s('s-day',cl.day);
+    this._s('s-time',cl.timeStr);
+    this._s('s-season',cl.seasonName);
+    this._s('s-pop',pop);
+    this._s('s-wk',col.population.workers||0);
+    this._s('s-so',col.population.soldiers||0);
+    this._s('s-sc',col.population.scouts||0);
+    this._s('s-nu',col.population.nurses||0);
+    this._s('s-eg',col.eggCount);
+    this._s('s-la',col.larvaCount);
+    this._s('s-pu',col.pupaCount);
+    this._s('s-fs',Math.floor(col.foodStores));
+    const qh=col.queen?.alive?Math.floor(col.queen.health)+'%':'DEAD';
+    this._s('s-qh',qh);
+    const qel=document.getElementById('s-qh');
+    if(qel){qel.className='val'+(col.queen?.alive?col.queen.health<30?' crit':col.queen?.health<60?' warn':'':' crit');}
+    this._s('s-st',Math.floor(col.stress*100)+'%');
+    this._s('s-ep',Math.floor(col.evolutionPoints));
+    this._s('s-dt',col.stats.deaths);
+    this._s('s-kl',col.stats.kills+(col.stats.enemyKills||0));
+
+    // Vitals
+    this._bar('vq',col.queen?.alive?(col.queen.health):0);
+    this._bar('vf',(col.foodStores/col.maxFoodStores)*100);
+    this._bar('vp',(pop/C.MAX_ANTS)*100);
+    this._bar('vs',col.stress*100);
+    this._s('vep',Math.floor(col.evolutionPoints));
+    this._s('vgen',col.generation);
+    this._s('vday',cl.day);
+
+    // Weather
+    document.getElementById('w-icon').innerHTML=env.icon;
+    this._s('w-wx',env.name);
+    this._s('w-temp',Math.floor(env.temperature)+'°C');
+    this._s('w-hum',Math.floor(env.humidity)+'%');
+
+    // Event log (check hash to avoid unnecessary DOM churn)
+    const hash=this.world.events.entries.slice(0,3).map(e=>e.time+e.msg).join('');
+    if(hash!==this._evHash){
+      this._evHash=hash;
+      const cont=document.getElementById('ev-entries');
+      if(cont){
+        cont.innerHTML=this.world.events.entries.slice(0,16).map(e=>
+          `<div class="en ${e.type}"><span class="et">${e.time}</span>${e.msg}</div>`
+        ).join('');
+      }
+    }
+
+    // Inspector
+    if(this.sel) this._updateInspector();
+
+    // Evolution panel (update classes)
+    this._updateEvoPanel();
+
+    // Minimap
+    if(this.mmActive) this._drawMinimap();
+
+    // Game over
+    if(col.gameOver&&!this._gameOverShown){
+      this._gameOverShown=true;
+      document.getElementById('go-stats').innerHTML=
+        `Days survived: ${col.stats.daysLived}<br>
+         Ants raised: ${col.stats.totalEggs}<br>
+         Food collected: ${Math.floor(col.stats.foodCollected)}<br>
+         Enemies killed: ${col.stats.kills+(col.stats.enemyKills||0)}`;
+      document.getElementById('gameover').style.display='flex';
+    }
+  }
+
+  _s(id,v){ const e=document.getElementById(id); if(e)e.textContent=v; }
+  _bar(id,pct){ const e=document.getElementById(id); if(e)e.style.width=clamp(pct,0,100)+'%'; }
+
+  _updateInspector() {
+    const sel=this.sel;
+    if(!sel) return;
+    let h='';
+    if(sel.type==='ant'){
+      const a=sel.obj;
+      h=`<div class="srow"><span>Caste</span><span class="val">${a.caste}</span></div>
+         <div class="srow"><span>State</span><span class="val">${a.state}</span></div>
+         <div class="srow"><span>Age</span><span class="val">${Math.floor(a.age)}s</span></div>
+         <div class="srow"><span>Health</span><span class="val ${a.health<30?'crit':''}">${Math.floor(a.health)}%</span></div>
+         <div class="srow"><span>Energy</span><span class="val ${a.energy<20?'crit':''}">${Math.floor(a.energy)}/${a.maxEnergy}</span></div>
+         <div class="srow"><span>Carrying</span><span class="val">${a.carrying?a.carrying.type:'nothing'}</span></div>
+         <div class="srow"><span>Location</span><span class="val">${a.underground?'Nest':'Surface'}</span></div>
+         <div class="srow"><span>Sense R</span><span class="val">${a.senseRadius.toFixed(1)}</span></div>`;
+    } else if(sel.type==='queen'){
+      const q=this.world.colony.queen;
+      if(q)h=`<div class="srow"><span>Health</span><span class="val ${q.health<30?'crit':''}">${Math.floor(q.health)}%</span></div>
+              <div class="srow"><span>Fertility</span><span class="val">${Math.floor(q.fertility*100)}%</span></div>
+              <div class="srow"><span>Eggs Laid</span><span class="val">${q.eggsLaid}</span></div>
+              <div class="srow"><span>Feed Need</span><span class="val">${Math.floor(q.feedNeed)}</span></div>
+              <div class="srow"><span>Age</span><span class="val">${Math.floor(q.age)}s</span></div>`;
+    } else if(sel.type==='food'){
+      const f=sel.obj;
+      h=`<div class="srow"><span>Type</span><span class="val">${FOOD_DEF[f.type].name}</span></div>
+         <div class="srow"><span>Quantity</span><span class="val">${Math.floor(f.quantity)}</span></div>
+         <div class="srow"><span>Nutrition</span><span class="val">${FOOD_DEF[f.type].nutrition}×</span></div>
+         <div class="srow"><span>Spoil/s</span><span class="val">${(FOOD_DEF[f.type].spoil*100).toFixed(3)}%</span></div>`;
+    } else if(sel.type==='threat'){
+      const t=sel.obj;
+      h=`<div class="srow"><span>Type</span><span class="val">${THREAT_DEF[t.type].name}</span></div>
+         <div class="srow"><span>Health</span><span class="val">${Math.floor(t.health)}/${t.maxHealth}</span></div>
+         <div class="srow"><span>State</span><span class="val">${t.state}</span></div>
+         <div class="srow"><span>Damage</span><span class="val">${THREAT_DEF[t.type].dmg}/s</span></div>`;
+    }
+    const c=document.getElementById('ins-content');
+    if(c) c.innerHTML=h;
+  }
+
+  _updateEvoPanel() {
+    const col=this.world.colony;
+    this._s('evo-pts',Math.floor(col.evolutionPoints));
+    for(const cat of Object.values(EVO_TREE)){
+      for(const [key,upg] of Object.entries(cat.upgrades)){
+        const el=document.getElementById(`ei-${key}`);
+        if(!el) continue;
+        const owned=col.upgrades.has(key);
+        const afford=col.evolutionPoints>=upg.cost;
+        const reqs=upg.req.every(r=>col.upgrades.has(r));
+        el.className='ei'+(owned?' owned':(!owned&&(!afford||!reqs)?' unafford':''));
+      }
+    }
+  }
+
+  _drawMinimap() {
+    const ctx=this.mmCtx;
+    if(!ctx) return;
+    const sz=108;
+    ctx.fillStyle='#0d0b06';
+    ctx.fillRect(0,0,sz,sz);
+
+    const mm=(wx,wz)=>({x:(wx+C.HALF)/C.WORLD*sz,y:(wz+C.HALF)/C.WORLD*sz});
+
+    // Terrain approximation
+    ctx.fillStyle='#1a1006';
+    ctx.fillRect(0,0,sz,sz);
+    ctx.fillStyle='#1e1a08';
+    ctx.beginPath();ctx.arc(sz/2,sz/2,sz*0.48,0,Math.PI*2);ctx.fill();
+
+    // Pheromone food layer
+    const ph=this.world.pheromones,gs=ph.size;
+    for(let gz=0;gz<gs;gz+=2) for(let gx=0;gx<gs;gx+=2){
+      const v=ph.grids.food[gz*gs+gx];
+      if(v>0.08){
+        const wx=(gx/gs-0.5)*C.WORLD,wz=(gz/gs-0.5)*C.WORLD;
+        const p=mm(wx,wz);
+        ctx.fillStyle=`rgba(80,255,50,${v*0.55})`;
+        ctx.fillRect(p.x,p.y,2,2);
+      }
+    }
+
+    // Danger pheromone
+    for(let gz=0;gz<gs;gz+=2) for(let gx=0;gx<gs;gx+=2){
+      const v=ph.grids.danger[gz*gs+gx];
+      if(v>0.08){
+        const wx=(gx/gs-0.5)*C.WORLD,wz=(gz/gs-0.5)*C.WORLD;
+        const p=mm(wx,wz);
+        ctx.fillStyle=`rgba(255,50,20,${v*0.55})`;
+        ctx.fillRect(p.x,p.y,2,2);
+      }
+    }
+
+    // Foods
+    for(const food of this.world.foods){
+      if(!food.alive) continue;
+      const p=mm(food.x,food.z);
+      ctx.fillStyle='#'+FOOD_DEF[food.type].color.toString(16).padStart(6,'0');
+      ctx.beginPath();ctx.arc(p.x,p.y,2,0,Math.PI*2);ctx.fill();
+    }
+
+    // Threats
+    for(const t of this.world.threats){
+      if(!t.alive) continue;
+      const p=mm(t.x,t.z);
+      ctx.fillStyle='#ff2010';
+      ctx.beginPath();ctx.arc(p.x,p.y,2.5,0,Math.PI*2);ctx.fill();
+    }
+
+    // Ants
+    ctx.fillStyle='#d07030';
+    for(const a of this.world.colony.ants){
+      if(!a.alive||a.underground) continue;
+      const p=mm(a.x,a.z);
+      ctx.fillRect(p.x-0.5,p.y-0.5,1.2,1.2);
+    }
+
+    // Nest
+    const np=mm(0,0);
+    ctx.fillStyle='#8a4510';
+    ctx.beginPath();ctx.arc(np.x,np.y,3.5,0,Math.PI*2);ctx.fill();
+
+    // Border
+    ctx.strokeStyle='rgba(155,115,35,.5)';
+    ctx.strokeRect(0.5,0.5,sz-1,sz-1);
+  }
+
+  setSelected(sel) {
+    this.sel=sel;
+    document.getElementById('inspector').style.display=sel?'block':'none';
+  }
+
+  toggleEvo() {
+    const p=document.getElementById('evopanel');
+    p.style.display=p.style.display==='none'?'block':'none';
+  }
+
+  showHelp(v) { document.getElementById('helppanel').style.display=v?'block':'none'; }
+
+  toggleMinimap() {
+    this.mmActive=!this.mmActive;
+    document.getElementById('minimap').style.display=this.mmActive?'block':'none';
+    return this.mmActive;
+  }
+}
+
+// ================================================================
+//  INPUT CONTROLLER
+// ================================================================
+class InputController {
+  constructor(world, r3d, ui) {
+    this.world     = world;
+    this.r3d       = r3d;
+    this.ui        = ui;
+    this.activeTool= null;
+    this._mouseDownPos=null;
+    this._setup();
+  }
+
+  _setup() {
+    // Speed
+    const spd=(id,s)=>this._btn(id,()=>{
+      ['tb-pause','tb-1x','tb-2x','tb-5x'].forEach(b=>document.getElementById(b)?.classList.remove('act'));
+      document.getElementById(id)?.classList.add('act');
+      if(s===0){this.world.clock.paused=true;}
+      else{this.world.clock.paused=false;this.world.clock.speed=s;}
+    });
+    spd('tb-pause',0);spd('tb-1x',1);spd('tb-2x',2);spd('tb-5x',5);
+
+    // Overlay toggles
+    const ov=(id,type)=>this._btn(id,()=>{
+      const a=this.r3d.togglePhero(type);
+      document.getElementById(id).classList.toggle('act',a);
+    });
+    ov('ov-food','food');ov('ov-danger','danger');ov('ov-home','home');ov('ov-explore','explore');
+
+    this._btn('ov-underground',()=>{
+      const a=!this.r3d.underground;
+      this.r3d.toggleUnderground(a);
+      document.getElementById('ov-underground').classList.toggle('act',a);
+    });
+    this._btn('ov-minimap',()=>{
+      const a=this.ui.toggleMinimap();
+      document.getElementById('ov-minimap').classList.toggle('act',a);
+    });
+    this._btn('ov-help',()=>this.ui.showHelp(true));
+    this._btn('help-close',()=>this.ui.showHelp(false));
+    this._btn('ins-close',()=>this.ui.setSelected(null));
+    this._btn('evo-close',()=>this.ui.toggleEvo());
+    this._btn('tb-evo',()=>this.ui.toggleEvo());
+
+    // Tool buttons
+    const tools=['tb-food','tb-water','tb-rock','tb-spider','tb-beetle','tb-rival'];
+    for(const id of tools){
+      this._btn(id,()=>{
+        if(this.activeTool===id){
+          this.activeTool=null;
+          document.getElementById(id).classList.remove('act');
+        } else {
+          tools.forEach(t=>document.getElementById(t)?.classList.remove('act'));
+          this.activeTool=id;
+          document.getElementById(id).classList.add('act');
+        }
+      });
+    }
+
+    // Weather
+    this._btn('tb-rain',()=>{
+      this.world.env.triggerWeather('rain',45);
+      this.world.events.log('Rain triggered by player!','warn');
+    });
+    this._btn('tb-heat',()=>{
+      this.world.env.triggerWeather('heat',45);
+      this.world.events.log('Heatwave triggered!','warn');
+    });
+    this._btn('tb-cold',()=>{
+      this.world.env.triggerWeather('cold',45);
+      this.world.events.log('Cold snap triggered!','warn');
+    });
+
+    // Canvas click
+    const canvas=this.r3d.renderer.domElement;
+    canvas.addEventListener('mousedown',e=>{this._mouseDownPos={x:e.clientX,y:e.clientY};});
+    canvas.addEventListener('mouseup',e=>{
+      if(!this._mouseDownPos) return;
+      const dx=e.clientX-this._mouseDownPos.x,dy=e.clientY-this._mouseDownPos.y;
+      if(Math.hypot(dx,dy)>6) return;
+      this._onClick(e.clientX,e.clientY);
+    });
+
+    // Tooltip
+    const tip=document.getElementById('tooltip');
+    canvas.addEventListener('mousemove',e=>{
+      if(this.activeTool){
+        const names={
+          'tb-food':'Drop Food Cache','tb-water':'Add Moisture Zone',
+          'tb-rock':'Place Rock Obstacle','tb-spider':'Drop Spider',
+          'tb-beetle':'Drop Beetle','tb-rival':'Drop Rival Ants',
+        };
+        tip.style.display='block';
+        tip.style.left=(e.clientX+12)+'px';
+        tip.style.top=(e.clientY-22)+'px';
+        tip.textContent=(names[this.activeTool]||'')+' — click terrain';
+      } else {
+        tip.style.display='none';
+      }
+    });
+    canvas.addEventListener('mouseleave',()=>{tip.style.display='none';});
+  }
+
+  _btn(id, fn) {
+    const el=document.getElementById(id);
+    if(el) el.addEventListener('click',fn);
+  }
+
+  _onClick(cx, cy) {
+    const hit=this.r3d.raycast(cx,cy);
+    if(!hit) return;
+
+    if(this.activeTool){
+      let wx=0,wz=0;
+      if(hit.type==='terrain'&&hit.point){wx=hit.point.x;wz=hit.point.z;}
+      else if(hit.obj){wx=hit.obj.x;wz=hit.obj.z;}
+      this._useTool(wx,wz);
+      return;
+    }
+
+    // Inspection
+    if(hit.type==='ant')    this.ui.setSelected({type:'ant',obj:hit.obj});
+    else if(hit.type==='food')   this.ui.setSelected({type:'food',obj:hit.obj});
+    else if(hit.type==='threat') this.ui.setSelected({type:'threat',obj:hit.obj});
+    else this.ui.setSelected(null);
+  }
+
+  _useTool(x, z) {
+    const w=this.world;
+    switch(this.activeTool){
+      case 'tb-food':
+        w.spawnFood(x,z,'sugar',65);
+        w.events.log(`Sugar cache dropped at (${Math.floor(x)}, ${Math.floor(z)}).`,'good');
+        break;
+      case 'tb-water':
+        w.env.humidity=Math.min(95,w.env.humidity+18);
+        for(const a of w.colony.ants)
+          if(dist2d(a.x,a.z,x,z)<12) a.energy=Math.min(a.maxEnergy,a.energy+22);
+        w.events.log('Moisture zone added. Nearby ants refreshed.','good');
+        break;
+      case 'tb-rock':
+        w.pheromones.deposit(x,z,'danger',0.55);
+        w.events.log('Rock placed — ants will avoid this area.','info');
+        break;
+      case 'tb-spider':
+        w.spawnThreat(x,z,'spider');
+        w.events.log('Spider dropped!','alert');
+        break;
+      case 'tb-beetle':
+        w.spawnThreat(x,z,'beetle');
+        w.events.log('Beetle dropped!','alert');
+        break;
+      case 'tb-rival':
+        for(let i=0;i<3;i++) w.spawnThreat(x+randf(-3,3),z+randf(-3,3),'rival');
+        w.events.log('Three rival ants dropped!','alert');
+        break;
+    }
+  }
+}
+
+// ================================================================
+//  APPLICATION
+// ================================================================
+class App {
+  constructor() {
+    this.world = new World();
+    this.r3d   = null;
+    this.ui    = null;
+    this.input = null;
+    this._lastFrame = 0;
+    this._simInterval = null;
+  }
+
+  init() {
+    setProgress(15,'Building scene...');
+    this.r3d = new Renderer3D(this.world);
+    this.r3d.init();
+
+    setProgress(45,'Growing world...');
+    this.world.init();
+
+    // Create meshes for initial foods
+    for(const f of this.world.foods) if(!f.mesh) this.r3d.createFoodMesh(f);
+
+    setProgress(70,'Raising colony...');
+    this.ui    = new UI(this.world,this.r3d);
+    this.input = new InputController(this.world,this.r3d,this.ui);
+
+    setProgress(90,'Starting simulation...');
+    this._lastFrame=performance.now();
+    requestAnimationFrame(t=>this._frame(t));
+    this._simInterval=setInterval(()=>this._tick(),C.SIM_MS);
+
+    setProgress(100,'Ready!');
+    setTimeout(()=>{ document.getElementById('loading').style.display='none'; },350);
+
+    window.app=this;
+  }
+
+  _tick() {
+    if(this.world.clock.paused) return;
+    const gameDt=(C.SIM_MS/1000)*this.world.clock.speed;
+    this.world.update(gameDt);
+    this.ui.update();
+  }
+
+  _frame(ts) {
+    requestAnimationFrame(t=>this._frame(t));
+    const realDt=Math.min((ts-this._lastFrame)/1000,0.1);
+    this._lastFrame=ts;
+    this.r3d.update(realDt);
+  }
+
+  buyEvo(key) {
+    const evo=this.world.colony.evolutionSystem;
+    if(evo) evo.purchase(key);
+  }
+}
+
+// ================================================================
+//  BOOTSTRAP
+// ================================================================
+window.addEventListener('load', function() {
+  if(typeof THREE === 'undefined'){
+    showError('Three.js failed to load from CDN. Please check your internet connection, or download three@0.157.0/build/three.min.js and update the script src to a local path.');
+    return;
+  }
+  setProgress(12,'Three.js loaded. Initialising...');
+  setTimeout(function(){
+    try {
+      const app = new App();
+      app.init();
+    } catch(err) {
+      console.error(err);
+      showError('Simulation error: '+err.message);
+    }
+  }, 60);
+});
+</script>
+</body>
+</html>
